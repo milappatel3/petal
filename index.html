@@ -48,7 +48,9 @@ svg{display:block}.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-lineca
 .hero{display:grid;justify-items:center;padding:0 20px 18px;text-align:center}
 #big{width:min(66vw,264px);overflow:visible}#big g[role=button]{cursor:pointer}
 .fill{transition:transform .55s cubic-bezier(.3,1.7,.5,1)}
-#big.done .heart{fill:var(--steps)}#big.done{animation:sway .9s ease-out}
+#big.done .star{animation:pop .6s cubic-bezier(.3,1.9,.5,1) both}@keyframes pop{from{transform:scale(0) rotate(-90deg)}}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#big.done{animation:sway .9s ease-out}
 @keyframes sway{30%{transform:rotate(14deg) scale(1.05)}65%{transform:rotate(-6deg)}}
 .task{padding:18px 0;border-bottom:1px solid var(--line);scroll-margin-top:12px}.task:last-of-type{border:0}
 .head{display:flex;align-items:center;gap:12px}.head>div:nth-child(2){flex:1}
@@ -61,8 +63,8 @@ label.btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}label.bt
 .bignum{font-size:20px;font-weight:650;margin-top:10px}.bignum b{font-size:44px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
 .pic{position:relative}.rm{position:absolute;top:10px;right:10px;min-width:44px;height:44px;border-radius:22px;background:#3a0d28;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:16px;font-weight:700}.rm[data-sure]{padding:0 16px}
 #b-steps .shot img{object-position:0 10%}
-#foods{list-style:none;margin:10px 0 0;padding:0}#foods li{display:flex;align-items:center;gap:10px;min-height:44px}#foods span{flex:1;overflow-wrap:anywhere}#foods time{color:var(--soft);font-size:14px;width:70px;flex:none}
-#foodform{display:flex;gap:8px;margin-top:10px}#foodform input{flex:1;height:48px;border-radius:24px;border:2px solid var(--line);background:none;padding:0 16px}#foodform input::placeholder{color:var(--soft)}
+.notes{list-style:none;margin:10px 0 0;padding:0}.notes li{display:flex;align-items:center;gap:10px;min-height:44px}.notes span{flex:1;overflow-wrap:anywhere}.notes time{color:var(--soft);font-size:14px;width:70px;flex:none}
+.addform{display:flex;gap:8px;margin-top:10px}.addform input{flex:1;height:48px;border-radius:24px;border:2px solid var(--line);background:none;padding:0 16px}.addform input::placeholder{color:var(--soft)}
 #bottles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 #bottles button{background:var(--tint);border-radius:20px;padding:12px 0;display:grid;place-items:center}#bottles svg{height:84px}
 #bottles .w{transition:transform .45s ease-out;transform:translateY(62px)}#bottles [aria-pressed=true] .w{transform:none}
@@ -78,10 +80,11 @@ label.btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}label.bt
       <button class="btn" id="back" style="margin-top:12px" hidden>Go to today</button></div>
   </div>
   <div class="sheet">
-    <section class="task" id="t-gym"><div class="head"><div class="chip" data-i="gym"></div><div><h3>Gym photo</h3><p class="soft" id="s-gym"></p></div></div><div id="b-gym"></div></section>
+    <section class="task" id="t-gym"><div class="head"><div class="chip" data-i="gym"></div><div><h3>Gym</h3><p class="soft" id="s-gym"></p></div></div><div id="b-gym"></div>
+      <ul class="notes" id="gymnotes"></ul><form class="addform" id="gymform" autocomplete="off"><input id="gymin" maxlength="300" placeholder="What did you do?" aria-label="Gym notes: what did you do?" enterkeyhint="done"><button class="btn">Add</button></form></section>
     <section class="task" id="t-steps"><div class="head"><div class="chip" data-i="steps"></div><div><h3>Step count</h3><p class="soft" id="s-steps"></p></div></div><div id="b-steps"></div></section>
     <section class="task" id="t-food"><div class="head"><div class="chip" data-i="food"></div><div><h3>Food</h3><p class="soft" id="s-food"></p></div></div>
-      <ul id="foods"></ul><form id="foodform" autocomplete="off"><input id="foodin" maxlength="200" placeholder="What did you have?" aria-label="What did you have?" enterkeyhint="done"><button class="btn">Add</button></form></section>
+      <ul class="notes" id="foods"></ul><form class="addform" id="foodform" autocomplete="off"><input id="foodin" maxlength="200" placeholder="What did you have?" aria-label="What did you have?" enterkeyhint="done"><button class="btn">Add</button></form></section>
     <section class="task" id="t-water"><div class="head"><div class="chip" data-i="water"></div><div><h3>Water</h3><p class="soft" id="s-water"></p></div><button class="btn quiet" id="ozopen" data-oz>Edit</button></div><div id="bottles"></div><p class="soft" id="ozcap" style="text-align:center;margin-top:8px"></p></section>
     <section class="task" id="t-meds"><div class="head"><div class="chip" data-i="meds"></div><div><h3>Medicine</h3><p class="soft" id="s-meds"></p></div><button class="btn quiet" id="medopen" data-meds>Edit</button></div><div id="pills"></div></section>
     <button class="btn quiet" id="share" style="width:100%;margin-top:6px">Share my day</button>
@@ -117,7 +120,7 @@ dialog .row{padding:16px 0;border-bottom:1px solid var(--line)}dialog .row .btn{
 </div>
 <dialog id="photo" aria-label="Photo"><img alt=""><div class="act"><button class="btn" id="pclose">Close</button><button class="btn quiet" id="pdel">Remove photo</button></div></dialog>
 <dialog id="num" aria-labelledby="numh"><form id="numform" autocomplete="off"><h2 id="numh">Steps in your screenshot</h2><p class="soft" style="margin-top:6px">The screenshot stays with it, and the number is marked as edited.</p><input id="numin" class="field" inputmode="numeric" maxlength="7" aria-label="Steps"><p class="soft" id="nummsg" role="status"></p><div class="act"><button class="btn">Save number</button><button type="button" class="btn quiet" id="numx">Cancel</button></div></form></dialog>
-<dialog id="recap" aria-labelledby="rech"><h2 id="rech">Share my day</h2><img id="recimg" alt="Your recap picture"><label class="sw" id="rg"><span>Include gym photo</span><input type="checkbox" id="recgym"></label><label class="sw" id="rs"><span>Include steps screenshot</span><input type="checkbox" id="recsteps"></label><label class="sw" id="rm"><span>Include medicine<br><span class="soft">Only how many, never the names</span></span><input type="checkbox" id="recmeds"></label><p class="soft" id="recmsg" role="status">Food notes are never included.</p><div class="act"><button class="btn" id="recgo">Share</button><button class="btn quiet" id="recx">Close</button></div></dialog>
+<dialog id="recap" aria-labelledby="rech"><h2 id="rech">Share my day</h2><img id="recimg" alt="Your recap picture"><label class="sw" id="rg"><span>Include gym photo</span><input type="checkbox" id="recgym"></label><label class="sw" id="rs"><span>Include steps screenshot</span><input type="checkbox" id="recsteps"></label><label class="sw" id="rm"><span>Include medicine<br><span class="soft">Only how many, never the names</span></span><input type="checkbox" id="recmeds"></label><p class="soft" id="recmsg" role="status">Food and gym notes are never included.</p><div class="act"><button class="btn" id="recgo">Share</button><button class="btn quiet" id="recx">Close</button></div></dialog>
 <dialog id="ozdlg" aria-labelledby="ozh"><form id="ozform" autocomplete="off" novalidate><h2 id="ozh">Bottle size</h2><p class="soft" style="margin-top:6px">How many ounces does one bottle hold? It's usually printed on the label or the bottom.</p><input id="ozin" class="field" inputmode="decimal" maxlength="5" aria-label="Ounces per bottle"><p class="soft" id="ozmsg" role="status"></p><div class="act"><button class="btn">Save size</button><button type="button" class="btn quiet" id="ozx">Cancel</button></div></form></dialog>
 <dialog id="meddlg" aria-labelledby="medh"><form id="medform" autocomplete="off"><h2 id="medh">Your medicines</h2><p class="soft" style="margin-top:6px">Names stay on this phone. Past days keep the list they had.</p><div id="medrows"></div><button type="button" class="btn quiet" id="medadd" style="margin-top:10px">Add another</button><div class="act" style="margin-top:20px"><button class="btn">Save</button><button type="button" class="btn quiet" id="medx">Cancel</button></div></form></dialog>
 <dialog id="set" aria-labelledby="seth"><h2 id="seth">Settings</h2>
@@ -185,8 +188,12 @@ function flower(d,big){
   const T=tasks(d),n=T.length;
   return T.map((t,i)=>{const a=i*360/n-(n===4?45:0),r=(a-90)*Math.PI/180,x=Math.cos(r)*31,y=Math.sin(r)*31,v=amount(d,t),s=v?.45+.55*v:0;
     const p=`<g transform="rotate(${a}) scale(${slim(n)} 1)"><path d="${PETAL}" fill="var(--empty)"/><path class="fill" data-t="${t}" d="${PETAL}" fill="var(--${t})" style="transform:scale(${s})"/></g>`;
-    return big?`<g role="button" tabindex="0" data-go="${t}" aria-label="${LABEL[t]}">${p}<g class="ln" style="color:${v===1?'var(--on)':'var(--soft)'}" data-ic="${t}" transform="translate(${x-7} ${y-7}) scale(.58)">${ICON[t]}</g></g>`:p}).join('')+`<circle class="heart" r="${big?7:9}" fill="${count(d)===n?'var(--steps)':'var(--field)'}"/>`;
+    return big?`<g role="button" tabindex="0" data-go="${t}" aria-label="${LABEL[t]}">${p}<g class="ln" style="color:${v===1?'var(--on)':'var(--soft)'}" data-ic="${t}" transform="translate(${x-7} ${y-7}) scale(.58)">${ICON[t]}</g></g>`:p}).join('')+heart(d,big);
 }
+const isFull=d=>count(d)===tasks(d).length;
+/* middle of the flower: a dot, or a star once every petal is full */
+const star=r=>Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.5:r;return`${i?'L':'M'}${(Math.cos(a)*q).toFixed(2)} ${(Math.sin(a)*q).toFixed(2)}`}).join('')+'Z';
+const heart=(d,big)=>isFull(d)?`<path class="heart star" d="${star(big?16:19)}" fill="#fff" stroke="#3a0d28" stroke-width="${big?2:3.5}" stroke-linejoin="round"/>`:`<circle class="heart" r="${big?7:9}" fill="var(--field)"/>`;
 const mini=d=>`<svg viewBox="-50 -50 100 100" aria-hidden="true">${flower(d)}</svg>`;
 
 const num=n=>n.toLocaleString();
@@ -210,7 +217,7 @@ async function drawDay(){
   if(shown!==sig){big.innerHTML=flower(d,true);shown=sig}
   else{for(const p of big.querySelectorAll('.fill')){const v=amount(d,p.dataset.t);p.style.transform=`scale(${v?.45+.55*v:0})`}
     for(const g of big.querySelectorAll('[data-ic]'))g.style.color=amount(d,g.dataset.ic)===1?'var(--on)':'var(--soft)';
-    big.querySelector('.heart').setAttribute('fill',n===T.length?'var(--steps)':'var(--field)')}
+    const c=big.querySelector('.heart');if(c.classList.contains('star')!==isFull(d))c.outerHTML=heart(d,true)}
   big.classList.toggle('done',n===T.length&&live);
   $('score').textContent=n===T.length?(live?'All done for today':'Full bloom'):`${n} of ${T.length} done`;
   const rest=T.filter(t=>amount(d,t)<1).map(t=>LABEL[t].toLowerCase());
@@ -226,7 +233,8 @@ async function drawDay(){
   }
   $('t-food').hidden=!foodOn; $('foodform').hidden=!live;
   $('s-food').textContent=d.food.length?'':live?'Add things as you go':'No notes';
-  $('foods').innerHTML=d.food.map(f=>`<li><time>${esc(f.t)}</time><span>${esc(f.text)}</span>${live?`<button class="icon" data-del="${esc(f.id)}" aria-label="Remove ${esc(f.text)}"><svg class="ln" width="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:''}</li>`).join('');
+  const notes=(a,del)=>a.map(f=>`<li><time>${esc(f.t)}</time><span>${esc(f.text)}</span>${live?`<button class="icon" ${del}="${esc(f.id)}" aria-label="Remove ${esc(f.text)}"><svg class="ln" width="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:''}</li>`).join('');
+  $('foods').innerHTML=notes(d.food,'data-del');$('gymnotes').innerHTML=notes(d.gymNotes||[],'data-gdel');$('gymform').hidden=!live;
   $('s-water').textContent=`${d.water} of ${BOTTLES} bottles, ${ozText(d)}`;$('ozcap').textContent=`${d.oz||oz} oz per bottle`;$('ozopen').hidden=!live;
   const bs=$('bottles');
   if(!bs.children.length)bs.innerHTML=[1,2,3].map(i=>`<button data-w="${i}"><svg viewBox="0 0 40 84" aria-hidden="true"><clipPath id="c${i}"><path d="M13 14h14v5c0 4 7 6 7 14v42a7 7 0 0 1-7 7H13a7 7 0 0 1-7-7V33c0-8 7-10 7-14z"/></clipPath><rect x="12" y="2" width="16" height="9" rx="3" fill="var(--ink)"/><g clip-path="url(#c${i})"><rect width="40" height="84" fill="var(--empty)"/><rect class="w" y="22" width="40" height="62" fill="var(--water)"/></g><path d="M13 14h14v5c0 4 7 6 7 14v42a7 7 0 0 1-7 7H13a7 7 0 0 1-7-7V33c0-8 7-10 7-14z" fill="none" stroke="var(--ink)" stroke-width="2"/></svg></button>`).join('');
@@ -267,9 +275,22 @@ function go(k){sel=k;view='day';draw();scrollTo(0,0)}
 function tick(){const t=key(new Date());if(t!==today){today=t;month=t.slice(0,7);go(t)}}
 setInterval(tick,15000);for(const e of['visibilitychange','focus','pageshow'])addEventListener(e,()=>{if(!document.hidden)tick()},true);
 
+/* petal confetti, once, at the moment today is completed */
+function party(){
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;if(view==='day'&&sel===today)scrollTo({top:0,behavior:calm?'auto':'smooth'});
+  if(calm)return;$('confetti')?.remove();
+  const c=document.createElement('canvas');c.id='confetti';c.setAttribute('aria-hidden','true');document.body.append(c);
+  const r=Math.min(devicePixelRatio||1,2),W=innerWidth,H=innerHeight,x=c.getContext('2d'),P=new Path2D(PETAL),col=['#ff6b5e','#ffbe1a','#4cc285','#4ea3ff','#b795ff','#fff'];c.width=W*r;c.height=H*r;
+  const bits=Array.from({length:130},(_,i)=>({x:i%2?-10:W+10,y:H*(.35+Math.random()*.3),vx:(i%2?1:-1)*(W*.25+Math.random()*W*.9),vy:-H*(.35+Math.random()*.65),a:Math.random()*7,va:(Math.random()-.5)*12,f:Math.random()*7,s:.2+Math.random()*.2,c:col[i%6]}));
+  let last=performance.now(),t=0;
+  requestAnimationFrame(function step(now){
+    const dt=Math.min(.04,Math.max(0,now-last)/1000);last=now;t+=dt;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);x.globalAlpha=Math.max(0,Math.min(1,(3.2-t)/.7));
+    for(const b of bits){b.vy+=H*1.1*dt;b.vx*=1-1.1*dt;if(b.vy>H*.38)b.vy=H*.38;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.va*dt;x.save();x.translate(b.x,b.y);x.rotate(b.a);x.scale(b.s*Math.cos(b.f+t*7),b.s);x.fillStyle=b.c;x.fill(P);x.restore()}
+    if(t<3.2&&c.isConnected)requestAnimationFrame(step);else c.remove()});
+}
 let queue=Promise.resolve();
 /* every change is saved straight away, one after another, to the day it was made on */
-function change(k,fn,slot,photo){return queue=queue.then(async()=>{const d=structuredClone(get(k));fn(d);try{await put(k,d,slot,photo);if(slot)forget(k+':'+slot)}catch(e){await draw();$('left').textContent="That didn't save. Check the phone has free storage, then try again.";scrollTo(0,0);return}await draw()})}
+function change(k,fn,slot,photo){return queue=queue.then(async()=>{const d=structuredClone(get(k)),was=isFull(d);fn(d);try{await put(k,d,slot,photo);if(slot)forget(k+':'+slot)}catch(e){await draw();$('left').textContent="That didn't save. Check the phone has free storage, then try again.";scrollTo(0,0);return}await draw();if(k===today&&!was&&isFull(d))party()})}
 
 /* toBlob can stall after a dialog has been open, so convert directly */
 const jpeg=(c,q)=>Uint8Array.from(atob(c.toDataURL('image/jpeg',q).split(',')[1]),x=>x.charCodeAt(0)).buffer;
@@ -344,6 +365,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   else if(s.go)$('t-'+s.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   else if(s.rm){if(b.dataset.sure)dropPhoto(sel,s.rm);else{b.dataset.sure=1;b.textContent='Remove?';setTimeout(()=>{delete b.dataset.sure;b.innerHTML=XICON},4000)}}
   else if('num'in s){$('numin').value=get(sel).n??'';$('num').dataset.k=sel;$('num').showModal()}
+  else if(s.gdel)change(sel,d=>{d.gymNotes=d.gymNotes.filter(f=>f.id!==s.gdel)});
   else if(s.del)change(sel,d=>{d.food=d.food.filter(f=>f.id!==s.del)});
   else if(s.w){const i=+s.w;change(sel,d=>{d.water=d.water===i?i-1:i;d.oz=oz})}
   else if(s.m)change(sel,d=>{d.meds={...d.meds};d.meds[s.m]?delete d.meds[s.m]:d.meds[s.m]=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});d.medPlan=due(sel)});
@@ -354,8 +376,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   else if(s.view){const id=sel+':'+s.view;$('photo').querySelector('img').src=await url(id);$('photo').dataset.id=id;$('photo').showModal()}
 });
 $('big').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.closest('[data-go]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-$('foodform').addEventListener('submit',e=>{e.preventDefault();const v=$('foodin').value.trim();if(!v)return;$('foodin').value='';tick();
-  change(today,d=>d.food.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),text:v}))});
+const addNote=(form,input,list)=>$(form).addEventListener('submit',e=>{e.preventDefault();const v=$(input).value.trim();if(!v)return;$(input).value='';tick();
+  change(today,d=>(d[list]??=[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),text:v}))});
+addNote('foodform','foodin','food');addNote('gymform','gymin','gymNotes');
 $('n-day').onclick=$('back').onclick=()=>{tick();go(today)};
 $('n-prog').onclick=()=>{view='prog';month=today.slice(0,7);draw();scrollTo(0,0)};
 const step=n=>{const d=date(month+'-01');d.setMonth(d.getMonth()+n);month=key(d).slice(0,7);drawProg()};$('mprev').onclick=()=>step(-1);$('mnext').onclick=()=>step(1);
@@ -391,14 +414,14 @@ async function makeRecap(){
   const ph=pics.length?760:0,c=document.createElement('canvas');c.width=W;c.height=400+(ph?ph+40:0)+lines.length*84+50;const x=c.getContext('2d'),font=(w,s)=>x.font=`${w} ${s}px ui-rounded,"SF Pro Rounded",system-ui,sans-serif`;
   x.fillStyle='#ffcfdd';x.fillRect(0,0,W,c.height);x.fillStyle='#3a0d28';font(800,84);x.fillText(fmt(k,{weekday:'long'}),60,170);font(600,44);x.fillText(fmt(k,{month:'long',day:'numeric'}),60,234);font(700,44);x.fillText(`${count(d,T)} of ${T.length} done`,60,310);
   const n=T.length,P=new Path2D(PETAL);T.forEach((t,i)=>{x.save();x.translate(860,205);x.scale(3.1,3.1);x.rotate((i*360/n-(n===4?45:0))*Math.PI/180);x.fillStyle='#fff';x.scale(slim(n),1);x.fill(P);const v=amount(d,t);if(v){const s=.45+.55*v;x.scale(s,s);x.fillStyle=css(t);x.fill(P)}x.restore()});
-  x.fillStyle=count(d,T)===n?'#ffbe1a':'#ffcfdd';x.beginPath();x.arc(860,205,22,0,7);x.fill();
+  if(count(d,T)===n){x.save();x.translate(860,205);x.scale(3.1,3.1);const S=new Path2D(star(16));x.fillStyle='#fff';x.strokeStyle='#3a0d28';x.lineWidth=2;x.lineJoin='round';x.fill(S);x.stroke(S);x.restore()}else{x.fillStyle='#ffcfdd';x.beginPath();x.arc(860,205,22,0,7);x.fill()}
   const w=(W-120-(pics.length-1)*30)/(pics.length||1);
   pics.forEach(([t,im],i)=>{const X=60+i*(w+30),Y=390,fit=t==='gym'?Math.max:Math.min,s=fit(w/im.naturalWidth,ph/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;x.save();x.beginPath();x.roundRect(X,Y,w,ph,40);x.clip();x.fillStyle='#fff';x.fillRect(X,Y,w,ph);x.drawImage(im,X+(w-iw)/2,Y+(ph-ih)/2,iw,ih);x.restore()});
   lines.forEach(([t,s],i)=>{const y=390+(ph?ph+40:0)+i*84+30;x.fillStyle=css(t);x.beginPath();x.arc(84,y,22,0,7);x.fill();x.fillStyle='#3a0d28';let z=44;do font(650,z);while(x.measureText(s).width>W-200&&--z>24);x.fillText(s,130,y+15)});
   const b=new Blob([jpeg(c,.88)],{type:'image/jpeg'});
   recap=new File([b],`my-day-${k}.jpg`,{type:'image/jpeg'});URL.revokeObjectURL($('recimg').src);$('recimg').src=URL.createObjectURL(b);$('recgo').disabled=false;
 }
-$('share').onclick=()=>{const d=get(today);$('recap').dataset.k=today;for(const t of['gym','steps']){$('rec'+t).checked=!!d[t];$('rec'+t).closest('label').hidden=!d[t]}$('recmeds').checked=false;$('rm').hidden=!tasks(d).includes('meds');$('recmsg').textContent='Food notes are never included.';$('recap').showModal();makeRecap()};
+$('share').onclick=()=>{const d=get(today);$('recap').dataset.k=today;for(const t of['gym','steps']){$('rec'+t).checked=!!d[t];$('rec'+t).closest('label').hidden=!d[t]}$('recmeds').checked=false;$('rm').hidden=!tasks(d).includes('meds');$('recmsg').textContent='Food and gym notes are never included.';$('recap').showModal();makeRecap()};
 $('recmeds').onchange=$('recgym').onchange=$('recsteps').onchange=makeRecap;$('recx').onclick=()=>$('recap').close();
 $('recgo').onclick=async()=>{if(!recap)return;if(PREVIEW){$('recmsg').textContent='In the installed app, this opens the iPhone share menu.';return}
   try{if(navigator.canShare?.({files:[recap]})){await navigator.share({files:[recap]});$('recap').close()}else{const a=document.createElement('a');a.href=URL.createObjectURL(recap);a.download=recap.name;a.click();$('recmsg').textContent='Picture downloaded.'}}
@@ -415,7 +438,7 @@ $('save').onclick=async()=>{const say=m=>$('bkmsg').textContent=m;
   ready=null;$('save').textContent='Save a backup'};
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;const say=m=>$('bkmsg').textContent=m;say('Restoring…');let n=0,okFile=false;const pend=new Map();
   const line=async s=>{if(!s.trim())return;const o=JSON.parse(s);if(o.petal){okFile=true;return}if(!okFile)throw 0;if(o.meds){meds=cleanMeds(o.meds);saveMeds();if(o.oz>=1&&o.oz<=128){oz=+o.oz;saveOz()}return}
-    if(o.k&&/^\d{4}-\d\d-\d\d$/.test(o.k)){const d={water:Math.max(0,Math.min(BOTTLES,o.d.water|0)),food:(Array.isArray(o.d.food)?o.d.food:[]).map(f=>({id:String(f.id),t:String(f.t),text:String(f.text)}))};if(Number.isInteger(o.d.n)&&o.d.n>=0&&o.d.n<=150000)d.n=o.d.n;for(const x of['edited','unread'])if(o.d[x])d[x]=true;for(const t of['gym','steps']){if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.d[t+'At']))d[t+'At']=o.d[t+'At'];if(o.d[t+'Gone'])d[t]=d[t+'Gone']=true}if(o.d.oz>=1&&o.d.oz<=128)d.oz=+o.d.oz;if(o.d.medPlan){d.medPlan=cleanMeds(o.d.medPlan);d.meds={};for(const m of d.medPlan)if(o.d.meds?.[m.id])d.meds[m.id]=String(o.d.meds[m.id]).slice(0,20)}if(o.d.shows)d.shows=String(o.d.shows).slice(0,20);await put(o.k,d);n++}
+    if(o.k&&/^\d{4}-\d\d-\d\d$/.test(o.k)){const d={water:Math.max(0,Math.min(BOTTLES,o.d.water|0)),food:(Array.isArray(o.d.food)?o.d.food:[]).map(f=>({id:String(f.id),t:String(f.t),text:String(f.text)}))};if(Number.isInteger(o.d.n)&&o.d.n>=0&&o.d.n<=150000)d.n=o.d.n;for(const x of['edited','unread'])if(o.d[x])d[x]=true;for(const t of['gym','steps']){if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.d[t+'At']))d[t+'At']=o.d[t+'At'];if(o.d[t+'Gone'])d[t]=d[t+'Gone']=true}if(o.d.oz>=1&&o.d.oz<=128)d.oz=+o.d.oz;if(Array.isArray(o.d.gymNotes))d.gymNotes=o.d.gymNotes.map(f=>({id:String(f.id),t:String(f.t),text:String(f.text)}));if(o.d.medPlan){d.medPlan=cleanMeds(o.d.medPlan);d.meds={};for(const m of d.medPlan)if(o.d.meds?.[m.id])d.meds[m.id]=String(o.d.meds[m.id]).slice(0,20)}if(o.d.shows)d.shows=String(o.d.shows).slice(0,20);await put(o.k,d);n++}
     else if(/^\d{4}-\d\d-\d\d:(gym|steps)$/.test(o.p)){const[k,t]=o.p.split(':'),d=structuredClone(get(k));d[t]=true;await put(k,d,t,{type:'image/jpeg',buf:Uint8Array.from(atob(o.b),c=>c.charCodeAt(0)).buffer});forget(o.p)}};
   try{const r=f.stream().getReader(),dec=new TextDecoder();let buf='';for(;;){const{done,value}=await r.read();buf+=done?dec.decode():dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const s=buf.slice(0,i);buf=buf.slice(i+1);await line(s)}if(done)break}await line(buf);say(`Restored ${n} ${n===1?'day':'days'}.`)}
   catch{say(n?`Stopped partway. ${n} days were restored.`:"That isn't a backup from this app.")}e.target.value='';shown='';draw()};
@@ -424,7 +447,7 @@ function sample(){ /* made-up days, preview page only */
   const pic=(a,b,txt)=>{const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,800,600);x.fillStyle=b;for(const[X,Y,W,H]of[[130,190,60,220],[210,140,70,320],[280,275,240,50],[520,140,70,320],[610,190,60,220]])x.fillRect(X,Y,W,H);x.fillStyle='#3a0d28';x.font='700 38px system-ui';x.textAlign='center';x.fillText(txt,400,555);return new Promise(r=>c.toBlob(async v=>r({type:'image/jpeg',buf:await v.arrayBuffer()}),'image/jpeg',.8))};
   return Promise.all([pic('#ff9c92','#3a0d28','Sample gym photo'),pic('#ffd766','#fff1c4','Sample step screenshot')]).then(([g,s])=>{
     for(let i=1;i<75;i++){const k=add(today,-i),r=(i*7919+i*i*31)%100,d=blank();if(r<8){continue}if(r%7&&r<74){d.gym=true;d.gymAt=k+'T07:30';mem.set(k+':gym',g)}if((r*3)%100<78){d.steps=true;d.stepsAt=k+'T21:10';d.n=4200+(i*2711)%7300;mem.set(k+':steps',s)}d.water=r%5===0?2:r%11===0?1:3;d.medPlan=due(k);d.meds=r%9===0?{m1:'8:05 AM'}:{m1:'8:05 AM',m2:'9:30 PM'};if(r%6)d.food=[{id:'a',t:'8:40 AM',text:'Oats with banana'},{id:'b',t:'1:10 PM',text:'Rice, dal and salad'},{id:'c',t:'7:45 PM',text:'Pasta with friends'}];days.set(k,d)}
-    days.set(today,{gym:true,gymAt:today+'T07:42',steps:true,stepsAt:today+'T21:05',n:8412,water:2,medPlan:structuredClone(meds),meds:{m1:'8:10 AM'},food:[{id:'x',t:'8:30 AM',text:'Eggs and toast'},{id:'y',t:'12:50 PM',text:'Burrito bowl'}]});mem.set(today+':gym',g);mem.set(today+':steps',s)})}
+    days.set(today,{gym:true,gymNotes:[{id:'g',t:'7:45 AM',text:'Leg day, then 20 min on the bike'}],gymAt:today+'T07:42',steps:true,stepsAt:today+'T21:05',n:8412,water:2,medPlan:structuredClone(meds),meds:{m1:'8:10 AM'},food:[{id:'x',t:'8:30 AM',text:'Eggs and toast'},{id:'y',t:'12:50 PM',text:'Burrito bowl'}]});mem.set(today+':gym',g);mem.set(today+':steps',s)})}
 
 for(const c of document.querySelectorAll('.chip[data-i]')){c.style.background=`var(--${c.dataset.i})`;c.innerHTML=`<svg class="ln" viewBox="0 0 24 24">${ICON[c.dataset.i]}</svg>`}
 const fullDay={gym:true,steps:true,water:3,food:[1],medPlan:[{id:'a'}],meds:{a:1}};$('navf').innerHTML=[45,135,225,315].map(a=>`<path d="${PETAL}" transform="rotate(${a})" fill="currentColor"/>`).join('');$('insf').innerHTML=flower(fullDay);
