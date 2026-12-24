@@ -179,7 +179,7 @@ const saveOz=()=>{if(!PREVIEW)try{localStorage.petalOz=oz}catch{}};
 const ozText=d=>{const z=d.oz||oz;return`${Math.round(d.water*z)} of ${Math.round(BOTTLES*z)} oz`};
 /* a day with no medicine due has no medicine petal */
 const tasks=d=>['gym','steps','food','water','meds'].filter(t=>t==='food'?foodOn:t==='meds'?meds.length&&d?.medPlan?.length!==0:true);
-const amount=(d,t)=>t==='gym'?+!!(d.gym||d.rest):t==='steps'?+!!(d.steps&&!d.unread):t==='food'?+(d.food.length>0):t==='meds'?(plan(d).length?took(d)/plan(d).length:0):Math.min(d.water/BOTTLES,1);
+const amount=(d,t)=>t==='gym'?+!!d.gym:t==='steps'?+!!(d.steps&&!d.unread):t==='food'?+(d.food.length>0):t==='meds'?(plan(d).length?took(d)/plan(d).length:0):Math.min(d.water/BOTTLES,1);
 const slim=n=>n>4?.84:1, count=(d,T=tasks(d))=>T.filter(t=>amount(d,t)===1).length, any=d=>tasks(d).some(t=>amount(d,t)>0);
 function flower(d,big){
   const T=tasks(d),n=T.length;
@@ -218,11 +218,11 @@ async function drawDay(){
   $('back').hidden=live; $('share').hidden=!live;
   for(const t of ['gym','steps']){
     const box=$('b-'+t),has=d[t];
-    $('s-'+t).textContent=t==='steps'&&has?stepsText(d,live):has?taken(d,t,k).s:t==='gym'&&d.rest?'Rest day':live?(t==='gym'?'A quick picture from your workout':'Upload a screenshot and the app reads the number'):'No photo';
+    $('s-'+t).textContent=t==='steps'&&has?stepsText(d,live):has?taken(d,t,k).s:live?(t==='gym'?'A quick picture from your workout':'Upload a screenshot and the app reads the number'):'No photo';
     $('s-'+t).classList.toggle('flag',!!has&&(!!taken(d,t,k).old||t==='steps'&&!!d.shows));
     const src=has&&!d[t+'Gone']?await url(k+':'+t):''; if(mine!==drawn)return;
     box.innerHTML=(t==='steps'&&has?stepsNum(d):'')+(src?`<div class="pic"><button class="shot" data-view="${t}" aria-label="Open ${LABEL[t].toLowerCase()} photo"><img alt="" src="${src}"></button><button class="rm" data-rm="${t}" aria-label="Remove ${LABEL[t].toLowerCase()} photo">${XICON}</button></div>`:'')+
-      (live?`<div class="act">${live?`<label class="btn ${has?'quiet':''}">${has?'Replace photo':'Add photo'}<input class="sr" type="file" accept="image/*" data-up="${t}"></label>`:''}${live&&t==='gym'&&!has?`<button class="btn quiet" data-rest aria-pressed="${!!d.rest}">${d.rest?'Undo rest day':'Rest day'}</button>`:''}${live&&t==='steps'&&has&&reading!==k?`<button class="btn quiet" data-num>${d.n===undefined?'Enter number':'Fix number'}</button>`:''}</div>`:'');
+      (live?`<div class="act">${live?`<label class="btn ${has?'quiet':''}">${has?'Replace photo':'Add photo'}<input class="sr" type="file" accept="image/*" data-up="${t}"></label>`:''}${live&&t==='steps'&&has&&reading!==k?`<button class="btn quiet" data-num>${d.n===undefined?'Enter number':'Fix number'}</button>`:''}</div>`:'');
   }
   $('t-food').hidden=!foodOn; $('foodform').hidden=!live;
   $('s-food').textContent=d.food.length?'':live?'Add things as you go':'No notes';
@@ -338,11 +338,10 @@ async function readInto(k,file,p,at){const mine=++turn;reading=k;
   if(r.n===undefined&&r.average&&sel===k)$('s-steps').textContent='That shows an average. Open the Day view and take a new screenshot.';
 }
 document.addEventListener('change',async e=>{const i=e.target,t=i.dataset&&i.dataset.up;if(!t||!i.files[0])return;const k=sel;$('s-'+t).textContent='Saving…';
-  try{const f=i.files[0],p=await shrink(f),at=await takenAt(f);if(t==='steps'){await readInto(k,f,p,at);return}await change(k,d=>{d[t]=true;d.gymAt=at;delete d.rest},t,p)}catch{$('s-'+t).textContent="Couldn't read that picture. Try another one."}});
+  try{const f=i.files[0],p=await shrink(f),at=await takenAt(f);if(t==='steps'){await readInto(k,f,p,at);return}await change(k,d=>{d[t]=true;d.gymAt=at},t,p)}catch{$('s-'+t).textContent="Couldn't read that picture. Try another one."}});
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-go]');if(!b)return;const s=b.dataset;
   if(s.k)go(s.k);
   else if(s.go)$('t-'+s.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  else if('rest'in s)change(sel,d=>{d.rest?delete d.rest:d.rest=true});
   else if(s.rm){if(b.dataset.sure)dropPhoto(sel,s.rm);else{b.dataset.sure=1;b.textContent='Remove?';setTimeout(()=>{delete b.dataset.sure;b.innerHTML=XICON},4000)}}
   else if('num'in s){$('numin').value=get(sel).n??'';$('num').dataset.k=sel;$('num').showModal()}
   else if(s.del)change(sel,d=>{d.food=d.food.filter(f=>f.id!==s.del)});
@@ -387,7 +386,7 @@ async function makeRecap(){
   const k=$('recap').dataset.k,d=get(k),T=tasks(d).filter(t=>t!=='meds'||$('recmeds').checked),W=1080,pics=[];
   for(const t of['gym','steps'])if(d[t]&&$('rec'+t).checked){const im=new Image();im.src=await url(k+':'+t);try{await im.decode();pics.push([t,im])}catch{}}
   if(mine!==made)return;
-  const lines=[['gym',d.gym?`Gym done${taken(d,'gym',k).old?`. Photo ${taken(d,'gym',k).s.toLowerCase().replace(/ (\w)/,(m,c)=>' '+c.toUpperCase())}`:''}`:d.rest?'Rest day':'Gym not yet'],['steps',d.n!==undefined?`${num(d.n)} steps${d.edited?' (edited)':''}${d.shows?`, screenshot shows ${d.shows}`:taken(d,'steps',k).old?', screenshot from another day':''}`:d.steps?'Steps photo added':'Steps not yet'],['water',`${d.water} of ${BOTTLES} bottles, ${ozText(d)}`]];
+  const lines=[['gym',d.gym?`Gym done${taken(d,'gym',k).old?`. Photo ${taken(d,'gym',k).s.toLowerCase().replace(/ (\w)/,(m,c)=>' '+c.toUpperCase())}`:''}`:'Gym not yet'],['steps',d.n!==undefined?`${num(d.n)} steps${d.edited?' (edited)':''}${d.shows?`, screenshot shows ${d.shows}`:taken(d,'steps',k).old?', screenshot from another day':''}`:d.steps?'Steps photo added':'Steps not yet'],['water',`${d.water} of ${BOTTLES} bottles, ${ozText(d)}`]];
   if(T.includes('meds'))lines.push(['meds',`Medicine: ${took(d)} of ${plan(d).length}`]);
   const ph=pics.length?760:0,c=document.createElement('canvas');c.width=W;c.height=400+(ph?ph+40:0)+lines.length*84+50;const x=c.getContext('2d'),font=(w,s)=>x.font=`${w} ${s}px ui-rounded,"SF Pro Rounded",system-ui,sans-serif`;
   x.fillStyle='#ffcfdd';x.fillRect(0,0,W,c.height);x.fillStyle='#3a0d28';font(800,84);x.fillText(fmt(k,{weekday:'long'}),60,170);font(600,44);x.fillText(fmt(k,{month:'long',day:'numeric'}),60,234);font(700,44);x.fillText(`${count(d,T)} of ${T.length} done`,60,310);
@@ -416,7 +415,7 @@ $('save').onclick=async()=>{const say=m=>$('bkmsg').textContent=m;
   ready=null;$('save').textContent='Save a backup'};
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;const say=m=>$('bkmsg').textContent=m;say('Restoring…');let n=0,okFile=false;const pend=new Map();
   const line=async s=>{if(!s.trim())return;const o=JSON.parse(s);if(o.petal){okFile=true;return}if(!okFile)throw 0;if(o.meds){meds=cleanMeds(o.meds);saveMeds();if(o.oz>=1&&o.oz<=128){oz=+o.oz;saveOz()}return}
-    if(o.k&&/^\d{4}-\d\d-\d\d$/.test(o.k)){const d={water:Math.max(0,Math.min(BOTTLES,o.d.water|0)),food:(Array.isArray(o.d.food)?o.d.food:[]).map(f=>({id:String(f.id),t:String(f.t),text:String(f.text)}))};if(o.d.rest)d.rest=true;if(Number.isInteger(o.d.n)&&o.d.n>=0&&o.d.n<=150000)d.n=o.d.n;for(const x of['edited','unread'])if(o.d[x])d[x]=true;for(const t of['gym','steps']){if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.d[t+'At']))d[t+'At']=o.d[t+'At'];if(o.d[t+'Gone'])d[t]=d[t+'Gone']=true}if(o.d.oz>=1&&o.d.oz<=128)d.oz=+o.d.oz;if(o.d.medPlan){d.medPlan=cleanMeds(o.d.medPlan);d.meds={};for(const m of d.medPlan)if(o.d.meds?.[m.id])d.meds[m.id]=String(o.d.meds[m.id]).slice(0,20)}if(o.d.shows)d.shows=String(o.d.shows).slice(0,20);await put(o.k,d);n++}
+    if(o.k&&/^\d{4}-\d\d-\d\d$/.test(o.k)){const d={water:Math.max(0,Math.min(BOTTLES,o.d.water|0)),food:(Array.isArray(o.d.food)?o.d.food:[]).map(f=>({id:String(f.id),t:String(f.t),text:String(f.text)}))};if(Number.isInteger(o.d.n)&&o.d.n>=0&&o.d.n<=150000)d.n=o.d.n;for(const x of['edited','unread'])if(o.d[x])d[x]=true;for(const t of['gym','steps']){if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.d[t+'At']))d[t+'At']=o.d[t+'At'];if(o.d[t+'Gone'])d[t]=d[t+'Gone']=true}if(o.d.oz>=1&&o.d.oz<=128)d.oz=+o.d.oz;if(o.d.medPlan){d.medPlan=cleanMeds(o.d.medPlan);d.meds={};for(const m of d.medPlan)if(o.d.meds?.[m.id])d.meds[m.id]=String(o.d.meds[m.id]).slice(0,20)}if(o.d.shows)d.shows=String(o.d.shows).slice(0,20);await put(o.k,d);n++}
     else if(/^\d{4}-\d\d-\d\d:(gym|steps)$/.test(o.p)){const[k,t]=o.p.split(':'),d=structuredClone(get(k));d[t]=true;await put(k,d,t,{type:'image/jpeg',buf:Uint8Array.from(atob(o.b),c=>c.charCodeAt(0)).buffer});forget(o.p)}};
   try{const r=f.stream().getReader(),dec=new TextDecoder();let buf='';for(;;){const{done,value}=await r.read();buf+=done?dec.decode():dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const s=buf.slice(0,i);buf=buf.slice(i+1);await line(s)}if(done)break}await line(buf);say(`Restored ${n} ${n===1?'day':'days'}.`)}
   catch{say(n?`Stopped partway. ${n} days were restored.`:"That isn't a backup from this app.")}e.target.value='';shown='';draw()};
@@ -424,7 +423,7 @@ $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;const say
 function sample(){ /* made-up days, preview page only */
   const pic=(a,b,txt)=>{const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,800,600);x.fillStyle=b;for(const[X,Y,W,H]of[[130,190,60,220],[210,140,70,320],[280,275,240,50],[520,140,70,320],[610,190,60,220]])x.fillRect(X,Y,W,H);x.fillStyle='#3a0d28';x.font='700 38px system-ui';x.textAlign='center';x.fillText(txt,400,555);return new Promise(r=>c.toBlob(async v=>r({type:'image/jpeg',buf:await v.arrayBuffer()}),'image/jpeg',.8))};
   return Promise.all([pic('#ff9c92','#3a0d28','Sample gym photo'),pic('#ffd766','#fff1c4','Sample step screenshot')]).then(([g,s])=>{
-    for(let i=1;i<75;i++){const k=add(today,-i),r=(i*7919+i*i*31)%100,d=blank();if(r<8){continue}if(r%7===0)d.rest=true;else if(r<74){d.gym=true;d.gymAt=k+'T07:30';mem.set(k+':gym',g)}if((r*3)%100<78){d.steps=true;d.stepsAt=k+'T21:10';d.n=4200+(i*2711)%7300;mem.set(k+':steps',s)}d.water=r%5===0?2:r%11===0?1:3;d.medPlan=due(k);d.meds=r%9===0?{m1:'8:05 AM'}:{m1:'8:05 AM',m2:'9:30 PM'};if(r%6)d.food=[{id:'a',t:'8:40 AM',text:'Oats with banana'},{id:'b',t:'1:10 PM',text:'Rice, dal and salad'},{id:'c',t:'7:45 PM',text:'Pasta with friends'}];days.set(k,d)}
+    for(let i=1;i<75;i++){const k=add(today,-i),r=(i*7919+i*i*31)%100,d=blank();if(r<8){continue}if(r%7&&r<74){d.gym=true;d.gymAt=k+'T07:30';mem.set(k+':gym',g)}if((r*3)%100<78){d.steps=true;d.stepsAt=k+'T21:10';d.n=4200+(i*2711)%7300;mem.set(k+':steps',s)}d.water=r%5===0?2:r%11===0?1:3;d.medPlan=due(k);d.meds=r%9===0?{m1:'8:05 AM'}:{m1:'8:05 AM',m2:'9:30 PM'};if(r%6)d.food=[{id:'a',t:'8:40 AM',text:'Oats with banana'},{id:'b',t:'1:10 PM',text:'Rice, dal and salad'},{id:'c',t:'7:45 PM',text:'Pasta with friends'}];days.set(k,d)}
     days.set(today,{gym:true,gymAt:today+'T07:42',steps:true,stepsAt:today+'T21:05',n:8412,water:2,medPlan:structuredClone(meds),meds:{m1:'8:10 AM'},food:[{id:'x',t:'8:30 AM',text:'Eggs and toast'},{id:'y',t:'12:50 PM',text:'Burrito bowl'}]});mem.set(today+':gym',g);mem.set(today+':steps',s)})}
 
 for(const c of document.querySelectorAll('.chip[data-i]')){c.style.background=`var(--${c.dataset.i})`;c.innerHTML=`<svg class="ln" viewBox="0 0 24 24">${ICON[c.dataset.i]}</svg>`}
