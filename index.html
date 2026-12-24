@@ -59,6 +59,7 @@ label.btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}label.bt
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .shot{display:block;width:100%;margin-top:12px;border-radius:20px;overflow:hidden;background:var(--tint)}.shot img{display:block;width:100%;height:220px;object-fit:cover}
 .bignum{font-size:20px;font-weight:650;margin-top:10px}.bignum b{font-size:44px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.pic{position:relative}.rm{position:absolute;top:10px;right:10px;min-width:44px;height:44px;border-radius:22px;background:#3a0d28;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:16px;font-weight:700}.rm[data-sure]{padding:0 16px}
 #b-steps .shot img{object-position:0 10%}
 #foods{list-style:none;margin:10px 0 0;padding:0}#foods li{display:flex;align-items:center;gap:10px;min-height:44px}#foods span{flex:1;overflow-wrap:anywhere}#foods time{color:var(--soft);font-size:14px;width:70px;flex:none}
 #foodform{display:flex;gap:8px;margin-top:10px}#foodform input{flex:1;height:48px;border-radius:24px;border:2px solid var(--line);background:none;padding:0 16px}#foodform input::placeholder{color:var(--soft)}
@@ -137,6 +138,7 @@ steps:'<path d="M3 17V8.5c1.6 1.4 3.6 1.2 4.6-.7l1-1.8 4.2 5.3c1 1.200 2.300 1.9
 food:'<path d="M3 12h18a9 9 0 0 1-5.500 8h-7A9 9 0 0 1 3 12zM9 8.500c-1.200-1.300 1.200-2.200 0-3.800M14 8.500c-1.200-1.300 1.200-2.200 0-3.800"/>',
 water:'<path d="M12 3.500c3.500 4 6 7 6 10.300a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.300z"/>',
 meds:'<g transform="rotate(-45 12 12)"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></g>'};
+const XICON='<svg class="ln" width="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const PETAL='M0-5C-27-12-27-47 0-47C27-47 27-12 0-5Z';
 
 /* dates: always the phone's own local day */
@@ -172,7 +174,7 @@ const due=k=>structuredClone(meds.filter(m=>m.day===undefined||m.day===date(k).g
 const plan=d=>d.medPlan||meds, took=d=>plan(d).filter(m=>d.meds&&d.meds[m.id]).length;
 const saveMeds=()=>{if(!PREVIEW)try{localStorage.petalMeds=JSON.stringify(meds)}catch{}};
 /* bottle size in oz: each day keeps the size it was logged with */
-let oz=16.9;try{const v=!PREVIEW&&+localStorage.petalOz;if(v>=1&&v<=128)oz=v}catch{}
+let oz=32,ozSet=false;try{const v=!PREVIEW&&+localStorage.petalOz;if(v>=1&&v<=128){oz=v;ozSet=true}}catch{}
 const saveOz=()=>{if(!PREVIEW)try{localStorage.petalOz=oz}catch{}};
 const ozText=d=>{const z=d.oz||oz;return`${Math.round(d.water*z)} of ${Math.round(BOTTLES*z)} oz`};
 /* a day with no medicine due has no medicine petal */
@@ -219,8 +221,8 @@ async function drawDay(){
     $('s-'+t).textContent=t==='steps'&&has?stepsText(d,live):has?taken(d,t,k).s:t==='gym'&&d.rest?'Rest day':live?(t==='gym'?'A quick picture from your workout':'Upload a screenshot and the app reads the number'):'No photo';
     $('s-'+t).classList.toggle('flag',!!has&&(!!taken(d,t,k).old||t==='steps'&&!!d.shows));
     const src=has&&!d[t+'Gone']?await url(k+':'+t):''; if(mine!==drawn)return;
-    box.innerHTML=(t==='steps'&&has?stepsNum(d):'')+(src?`<button class="shot" data-view="${t}" aria-label="Open ${LABEL[t].toLowerCase()} photo"><img alt="" src="${src}"></button>`:'')+
-      (live||src?`<div class="act">${live?`<label class="btn ${has?'quiet':''}">${has?'Replace photo':'Add photo'}<input class="sr" type="file" accept="image/*" data-up="${t}"></label>`:''}${has&&src?`<button class="btn quiet" data-rm="${t}">Remove photo</button>`:''}${live&&t==='gym'&&!has?`<button class="btn quiet" data-rest aria-pressed="${!!d.rest}">${d.rest?'Undo rest day':'Rest day'}</button>`:''}${live&&t==='steps'&&has&&reading!==k?`<button class="btn quiet" data-num>${d.n===undefined?'Enter number':'Fix number'}</button>`:''}</div>`:'');
+    box.innerHTML=(t==='steps'&&has?stepsNum(d):'')+(src?`<div class="pic"><button class="shot" data-view="${t}" aria-label="Open ${LABEL[t].toLowerCase()} photo"><img alt="" src="${src}"></button><button class="rm" data-rm="${t}" aria-label="Remove ${LABEL[t].toLowerCase()} photo">${XICON}</button></div>`:'')+
+      (live?`<div class="act">${live?`<label class="btn ${has?'quiet':''}">${has?'Replace photo':'Add photo'}<input class="sr" type="file" accept="image/*" data-up="${t}"></label>`:''}${live&&t==='gym'&&!has?`<button class="btn quiet" data-rest aria-pressed="${!!d.rest}">${d.rest?'Undo rest day':'Rest day'}</button>`:''}${live&&t==='steps'&&has&&reading!==k?`<button class="btn quiet" data-num>${d.n===undefined?'Enter number':'Fix number'}</button>`:''}</div>`:'');
   }
   $('t-food').hidden=!foodOn; $('foodform').hidden=!live;
   $('s-food').textContent=d.food.length?'':live?'Add things as you go':'No notes';
@@ -341,7 +343,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   if(s.k)go(s.k);
   else if(s.go)$('t-'+s.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   else if('rest'in s)change(sel,d=>{d.rest?delete d.rest:d.rest=true});
-  else if(s.rm){if(b.dataset.sure)dropPhoto(sel,s.rm);else{b.dataset.sure=1;b.textContent='Tap again to remove';setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove photo'},4000)}}
+  else if(s.rm){if(b.dataset.sure)dropPhoto(sel,s.rm);else{b.dataset.sure=1;b.textContent='Remove?';setTimeout(()=>{delete b.dataset.sure;b.innerHTML=XICON},4000)}}
   else if('num'in s){$('numin').value=get(sel).n??'';$('num').dataset.k=sel;$('num').showModal()}
   else if(s.del)change(sel,d=>{d.food=d.food.filter(f=>f.id!==s.del)});
   else if(s.w){const i=+s.w;change(sel,d=>{d.water=d.water===i?i-1:i;d.oz=oz})}
@@ -430,7 +432,7 @@ const fullDay={gym:true,steps:true,water:3,food:[1],medPlan:[{id:'a'}],meds:{a:1
 (async()=>{
   if(PREVIEW){$('bk').hidden=true;await sample();const p=document.createElement('p');p.className='soft';p.style.cssText='text-align:center;padding:10px 16px 0;';p.textContent='Preview with sample days. Changes here are not kept.';document.querySelector('.app').prepend(p)}
   else{
-    try{idb=await open();const[ks,vs]=await Promise.all(['getAllKeys','getAll'].map(f=>tx(['days'],'readonly',t=>t.objectStore('days')[f]())));ks.forEach((k,i)=>days.set(k,vs[i]))}
+    try{idb=await open();const[ks,vs]=await Promise.all(['getAllKeys','getAll'].map(f=>tx(['days'],'readonly',t=>t.objectStore('days')[f]())));ks.forEach((k,i)=>{if(!ozSet&&vs[i].oz===16.9)vs[i].oz=oz;/* 16.9 was the first placeholder */days.set(k,vs[i])})}
     catch{const p=document.createElement('p');p.style.cssText='padding:12px 20px;font-weight:700';p.textContent="Storage is off in this browser, so nothing will be saved. Turn off Private Browsing and reopen.";document.querySelector('.app').prepend(p)}
     navigator.storage?.persist?.().catch(()=>{});
     if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
