@@ -28,7 +28,7 @@ body{margin:0;background:var(--field);color:var(--ink);font:17px/1.45 ui-rounded
 h1,h2,h3,p{margin:0}h1{font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.02em}h2{font-size:22px;line-height:1.2;font-weight:750}h3{font-size:18px;font-weight:700;line-height:1.25}
 button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--water);outline-offset:2px}
-.soft{color:var(--soft);font-size:15px}
+.soft{color:var(--soft);font-size:15px}.soft.flag{color:var(--ink);font-weight:700}
 .app{max-width:480px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .btn{min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:var(--sheet);font-weight:700;font-size:16px}
 .btn.quiet{background:var(--tint);color:var(--ink)}
@@ -81,7 +81,7 @@ label.btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}label.bt
     <section class="task" id="t-steps"><div class="head"><div class="chip" data-i="steps"></div><div><h3>Step count</h3><p class="soft" id="s-steps"></p></div></div><div id="b-steps"></div></section>
     <section class="task" id="t-food"><div class="head"><div class="chip" data-i="food"></div><div><h3>Food</h3><p class="soft" id="s-food"></p></div></div>
       <ul id="foods"></ul><form id="foodform" autocomplete="off"><input id="foodin" maxlength="200" placeholder="What did you have?" aria-label="What did you have?" enterkeyhint="done"><button class="btn">Add</button></form></section>
-    <section class="task" id="t-water"><div class="head"><div class="chip" data-i="water"></div><div><h3>Water</h3><p class="soft" id="s-water"></p></div></div><div id="bottles"></div></section>
+    <section class="task" id="t-water"><div class="head"><div class="chip" data-i="water"></div><div><h3>Water</h3><p class="soft" id="s-water"></p></div><button class="btn quiet" id="ozopen" data-oz>Edit</button></div><div id="bottles"></div><p class="soft" id="ozcap" style="text-align:center;margin-top:8px"></p></section>
     <section class="task" id="t-meds"><div class="head"><div class="chip" data-i="meds"></div><div><h3>Medicine</h3><p class="soft" id="s-meds"></p></div><button class="btn quiet" id="medopen" data-meds>Edit</button></div><div id="pills"></div></section>
     <button class="btn quiet" id="share" style="width:100%;margin-top:6px">Share my day</button>
   </div>
@@ -117,6 +117,7 @@ dialog .row{padding:16px 0;border-bottom:1px solid var(--line)}dialog .row .btn{
 <dialog id="photo" aria-label="Photo"><img alt=""><div class="act"><button class="btn" id="pclose">Close</button><button class="btn quiet" id="pdel">Remove photo</button></div></dialog>
 <dialog id="num" aria-labelledby="numh"><form id="numform" autocomplete="off"><h2 id="numh">Steps in your screenshot</h2><p class="soft" style="margin-top:6px">The screenshot stays with it, and the number is marked as edited.</p><input id="numin" class="field" inputmode="numeric" maxlength="7" aria-label="Steps"><p class="soft" id="nummsg" role="status"></p><div class="act"><button class="btn">Save number</button><button type="button" class="btn quiet" id="numx">Cancel</button></div></form></dialog>
 <dialog id="recap" aria-labelledby="rech"><h2 id="rech">Share my day</h2><img id="recimg" alt="Your recap picture"><label class="sw" id="rg"><span>Include gym photo</span><input type="checkbox" id="recgym"></label><label class="sw" id="rs"><span>Include steps screenshot</span><input type="checkbox" id="recsteps"></label><label class="sw" id="rm"><span>Include medicine<br><span class="soft">Only how many, never the names</span></span><input type="checkbox" id="recmeds"></label><p class="soft" id="recmsg" role="status">Food notes are never included.</p><div class="act"><button class="btn" id="recgo">Share</button><button class="btn quiet" id="recx">Close</button></div></dialog>
+<dialog id="ozdlg" aria-labelledby="ozh"><form id="ozform" autocomplete="off" novalidate><h2 id="ozh">Bottle size</h2><p class="soft" style="margin-top:6px">How many ounces does one bottle hold? It's usually printed on the label or the bottom.</p><input id="ozin" class="field" inputmode="decimal" maxlength="5" aria-label="Ounces per bottle"><p class="soft" id="ozmsg" role="status"></p><div class="act"><button class="btn">Save size</button><button type="button" class="btn quiet" id="ozx">Cancel</button></div></form></dialog>
 <dialog id="meddlg" aria-labelledby="medh"><form id="medform" autocomplete="off"><h2 id="medh">Your medicines</h2><p class="soft" style="margin-top:6px">Names stay on this phone. Past days keep the list they had.</p><div id="medrows"></div><button type="button" class="btn quiet" id="medadd" style="margin-top:10px">Add another</button><div class="act" style="margin-top:20px"><button class="btn">Save</button><button type="button" class="btn quiet" id="medx">Cancel</button></div></form></dialog>
 <dialog id="set" aria-labelledby="seth"><h2 id="seth">Settings</h2>
   <div class="row"><label class="sw"><span><b>Food notes</b><br><span class="soft">Turn off to hide food.</span></span><input type="checkbox" id="foodon"></label></div>
@@ -170,6 +171,10 @@ try{const m=!PREVIEW&&localStorage.petalMeds;if(m)meds=cleanMeds(JSON.parse(m))}
 const due=k=>structuredClone(meds.filter(m=>m.day===undefined||m.day===date(k).getDay()));
 const plan=d=>d.medPlan||meds, took=d=>plan(d).filter(m=>d.meds&&d.meds[m.id]).length;
 const saveMeds=()=>{if(!PREVIEW)try{localStorage.petalMeds=JSON.stringify(meds)}catch{}};
+/* bottle size in oz: each day keeps the size it was logged with */
+let oz=16.9;try{const v=!PREVIEW&&+localStorage.petalOz;if(v>=1&&v<=128)oz=v}catch{}
+const saveOz=()=>{if(!PREVIEW)try{localStorage.petalOz=oz}catch{}};
+const ozText=d=>{const z=d.oz||oz;return`${Math.round(d.water*z)} of ${Math.round(BOTTLES*z)} oz`};
 /* a day with no medicine due has no medicine petal */
 const tasks=d=>['gym','steps','food','water','meds'].filter(t=>t==='food'?foodOn:t==='meds'?meds.length&&d?.medPlan?.length!==0:true);
 const amount=(d,t)=>t==='gym'?+!!(d.gym||d.rest):t==='steps'?+!!(d.steps&&!d.unread):t==='food'?+(d.food.length>0):t==='meds'?(plan(d).length?took(d)/plan(d).length:0):Math.min(d.water/BOTTLES,1);
@@ -183,8 +188,11 @@ function flower(d,big){
 const mini=d=>`<svg viewBox="-50 -50 100 100" aria-hidden="true">${flower(d)}</svg>`;
 
 const num=n=>n.toLocaleString();
+const taken=(d,t,k)=>{const at=d[t+'At'];if(d[t+'Gone'])return{s:'Photo removed'};if(!at)return{s:'No date on this picture'};
+  const day=at.slice(0,10);if(day!==k)return{s:`Taken ${fmt(day,{month:'short',day:'numeric',...(day.slice(0,4)!==k.slice(0,4)&&{year:'numeric'})})}, not ${k===today?'today':'this day'}`,old:true};
+  return{s:`Taken ${k===today?'today':'that day'} at ${new Date(at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}`}};
 const stepsNum=d=>d.n===undefined?'':`<p class="bignum"><b>${num(d.n)}</b> steps</p>`;
-const stepsText=(d,live)=>reading===sel?'Reading your steps…':d.unread?(live?"Couldn't find the number. Try a clearer screenshot, or enter it.":'Photo added, number not read'):d.n===undefined?'Added':d.shows?`Screenshot shows ${d.shows}${d.edited?', number edited':''}`:d.edited?'Number edited':'From your screenshot';
+const stepsText=(d,live)=>reading===sel?'Reading your steps…':d.unread?(live?"Couldn't find the number. Try a clearer screenshot, or enter it.":'Photo added, number not read'):d.n===undefined?'Added':d.shows?`Screenshot shows ${d.shows}${d.edited?', number edited':''}`:taken(d,'steps',sel).s+(d.edited?'. Number edited':'');
 let reading='';
 let today=key(new Date()), sel=today, view='day', month=today.slice(0,7), range=7, shown='', drawn=0;
 
@@ -208,15 +216,16 @@ async function drawDay(){
   $('back').hidden=live; $('share').hidden=!live;
   for(const t of ['gym','steps']){
     const box=$('b-'+t),has=d[t];
-    $('s-'+t).textContent=t==='steps'&&has?stepsText(d,live):has?'Added':t==='gym'&&d.rest?'Rest day':live?(t==='gym'?'A quick picture from your workout':'Upload a screenshot and the app reads the number'):'No photo';
-    const src=has?await url(k+':'+t):''; if(mine!==drawn)return;
+    $('s-'+t).textContent=t==='steps'&&has?stepsText(d,live):has?taken(d,t,k).s:t==='gym'&&d.rest?'Rest day':live?(t==='gym'?'A quick picture from your workout':'Upload a screenshot and the app reads the number'):'No photo';
+    $('s-'+t).classList.toggle('flag',!!has&&(!!taken(d,t,k).old||t==='steps'&&!!d.shows));
+    const src=has&&!d[t+'Gone']?await url(k+':'+t):''; if(mine!==drawn)return;
     box.innerHTML=(t==='steps'&&has?stepsNum(d):'')+(src?`<button class="shot" data-view="${t}" aria-label="Open ${LABEL[t].toLowerCase()} photo"><img alt="" src="${src}"></button>`:'')+
-      (live?`<div class="act"><label class="btn ${has?'quiet':''}">${has?'Replace photo':'Add photo'}<input class="sr" type="file" accept="image/*" data-up="${t}"></label>${t==='gym'&&!has?`<button class="btn quiet" data-rest aria-pressed="${!!d.rest}">${d.rest?'Undo rest day':'Rest day'}</button>`:''}${t==='steps'&&has&&reading!==k?`<button class="btn quiet" data-num>${d.n===undefined?'Enter number':'Fix number'}</button>`:''}</div>`:'');
+      (live||src?`<div class="act">${live?`<label class="btn ${has?'quiet':''}">${has?'Replace photo':'Add photo'}<input class="sr" type="file" accept="image/*" data-up="${t}"></label>`:''}${has&&src?`<button class="btn quiet" data-rm="${t}">Remove photo</button>`:''}${live&&t==='gym'&&!has?`<button class="btn quiet" data-rest aria-pressed="${!!d.rest}">${d.rest?'Undo rest day':'Rest day'}</button>`:''}${live&&t==='steps'&&has&&reading!==k?`<button class="btn quiet" data-num>${d.n===undefined?'Enter number':'Fix number'}</button>`:''}</div>`:'');
   }
   $('t-food').hidden=!foodOn; $('foodform').hidden=!live;
   $('s-food').textContent=d.food.length?'':live?'Add things as you go':'No notes';
   $('foods').innerHTML=d.food.map(f=>`<li><time>${esc(f.t)}</time><span>${esc(f.text)}</span>${live?`<button class="icon" data-del="${esc(f.id)}" aria-label="Remove ${esc(f.text)}"><svg class="ln" width="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:''}</li>`).join('');
-  $('s-water').textContent=`${d.water} of ${BOTTLES} bottles`;
+  $('s-water').textContent=`${d.water} of ${BOTTLES} bottles, ${ozText(d)}`;$('ozcap').textContent=`${d.oz||oz} oz per bottle`;$('ozopen').hidden=!live;
   const bs=$('bottles');
   if(!bs.children.length)bs.innerHTML=[1,2,3].map(i=>`<button data-w="${i}"><svg viewBox="0 0 40 84" aria-hidden="true"><clipPath id="c${i}"><path d="M13 14h14v5c0 4 7 6 7 14v42a7 7 0 0 1-7 7H13a7 7 0 0 1-7-7V33c0-8 7-10 7-14z"/></clipPath><rect x="12" y="2" width="16" height="9" rx="3" fill="var(--ink)"/><g clip-path="url(#c${i})"><rect width="40" height="84" fill="var(--empty)"/><rect class="w" y="22" width="40" height="62" fill="var(--water)"/></g><path d="M13 14h14v5c0 4 7 6 7 14v42a7 7 0 0 1-7 7H13a7 7 0 0 1-7-7V33c0-8 7-10 7-14z" fill="none" stroke="var(--ink)" stroke-width="2"/></svg></button>`).join('');
   $('t-meds').hidden=!meds.length; $('medopen').hidden=!live;
@@ -267,6 +276,13 @@ async function shrink(file){
   try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     const buf=jpeg(c,.82);if(!buf.byteLength)throw Error('empty');return{type:'image/jpeg',buf}}finally{URL.revokeObjectURL(u)}
 }
+/* when was it taken? The camera writes a date inside the file. Edited copies add later dates, so the earliest wins.
+   With no date inside, a file last changed on another day is still known to be old. Otherwise: unknown. */
+async function takenAt(file){
+  const s=new TextDecoder('latin1').decode(await file.arrayBuffer()),all=[...s.matchAll(/((?:19|20)\d\d)[:-](0[1-9]|1[0-2])[:-](0[1-9]|[12]\d|3[01])[ T]([01]\d|2[0-3]):([0-5]\d):[0-5]\d/g)].map(m=>`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`).sort();
+  if(all.length)return all[0];
+  const m=new Date(file.lastModified);return file.lastModified>1e12&&key(m)!==today?`${key(m)}T${pad(m.getHours())}:${pad(m.getMinutes())}`:'';
+}
 /* steps reader: runs on the phone, the picture is never sent anywhere */
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
 async function ocr(file){
@@ -312,23 +328,25 @@ function findSteps(words,now){
   return out;
 }
 let turn=0;
-async function readInto(k,file,p){const mine=++turn;reading=k;
-  await change(k,d=>{d.steps=d.unread=true;delete d.n;delete d.edited;delete d.shows},'steps',p);
+async function readInto(k,file,p,at){const mine=++turn;reading=k;
+  await change(k,d=>{d.steps=d.unread=true;d.stepsAt=at;delete d.n;delete d.edited;delete d.shows},'steps',p);
   let r={};try{r=await Promise.race([ocr(file),new Promise((_,no)=>setTimeout(no,60000,Error('timed out')))])}catch(e){console.warn('reader',e)}
   if(mine!==turn)return;reading='';
   await change(k,d=>{if(!d.steps||!d.unread)return;if(r.n!==undefined){d.n=r.n;delete d.unread}if(r.shows)d.shows=r.shows});
   if(r.n===undefined&&r.average&&sel===k)$('s-steps').textContent='That shows an average. Open the Day view and take a new screenshot.';
 }
 document.addEventListener('change',async e=>{const i=e.target,t=i.dataset&&i.dataset.up;if(!t||!i.files[0])return;const k=sel;$('s-'+t).textContent='Saving…';
-  try{const p=await shrink(i.files[0]);if(t==='steps'){await readInto(k,i.files[0],p);return}await change(k,d=>{d[t]=true;delete d.rest},t,p)}catch{$('s-'+t).textContent="Couldn't read that picture. Try another one."}});
+  try{const f=i.files[0],p=await shrink(f),at=await takenAt(f);if(t==='steps'){await readInto(k,f,p,at);return}await change(k,d=>{d[t]=true;d.gymAt=at;delete d.rest},t,p)}catch{$('s-'+t).textContent="Couldn't read that picture. Try another one."}});
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-go]');if(!b)return;const s=b.dataset;
   if(s.k)go(s.k);
   else if(s.go)$('t-'+s.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   else if('rest'in s)change(sel,d=>{d.rest?delete d.rest:d.rest=true});
+  else if(s.rm){if(b.dataset.sure)dropPhoto(sel,s.rm);else{b.dataset.sure=1;b.textContent='Tap again to remove';setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove photo'},4000)}}
   else if('num'in s){$('numin').value=get(sel).n??'';$('num').dataset.k=sel;$('num').showModal()}
   else if(s.del)change(sel,d=>{d.food=d.food.filter(f=>f.id!==s.del)});
-  else if(s.w){const i=+s.w;change(sel,d=>{d.water=d.water===i?i-1:i})}
+  else if(s.w){const i=+s.w;change(sel,d=>{d.water=d.water===i?i-1:i;d.oz=oz})}
   else if(s.m)change(sel,d=>{d.meds={...d.meds};d.meds[s.m]?delete d.meds[s.m]:d.meds[s.m]=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});d.medPlan=due(sel)});
+  else if('oz'in s){$('ozin').value=oz;$('ozmsg').textContent='';$('ozdlg').showModal()}
   else if('meds'in s){$('set').close();draft=structuredClone(meds);drawMeds();$('meddlg').showModal()}
   else if(s.mdel){readMeds();draft=draft.filter(m=>m.id!==s.mdel);drawMeds()}
   else if(s.r){range=+s.r;drawProg()}
@@ -346,11 +364,17 @@ let draft=[];
 const drawMeds=()=>{$('medrows').innerHTML=draft.map((m,i)=>`<div class="medrow"><input class="field" data-mid="${esc(m.id)}" maxlength="60" value="${esc(m.name)}" aria-label="Medicine ${i+1} name"><button type="button" class="icon" data-mdel="${esc(m.id)}" aria-label="Remove ${esc(m.name)}"><svg class="ln" width="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><select data-mday aria-label="When to take ${esc(m.name)}"><option value="">Every day</option>${[0,1,2,3,4,5,6].map(n=>`<option value="${n}" ${m.day===n?'selected':''}>Only on ${fmt(add('2023-01-01',n),{weekday:'long'})}s</option>`).join('')}</select></div>`).join('');$('medadd').hidden=draft.length>=8};
 const readMeds=()=>{for(const i of $('medrows').querySelectorAll('input')){const m=draft.find(m=>m.id===i.dataset.mid),v=i.parentElement.querySelector('select').value;m.name=i.value;if(v==='')delete m.day;else m.day=+v}};
 $('medadd').onclick=()=>{readMeds();draft.push({id:'m'+Date.now().toString(36),name:`Med ${draft.length+1}`});drawMeds();const i=$('medrows').lastElementChild.querySelector('input');i.focus();i.select()};
+$('ozx').onclick=()=>$('ozdlg').close();
+$('ozform').onsubmit=e=>{e.preventDefault();const v=Math.round(parseFloat($('ozin').value.replace(',','.'))*10)/10;if(!(v>=1&&v<=128)){$('ozmsg').textContent='Enter a size from 1 to 128 oz.';return}
+  oz=v;saveOz();$('ozdlg').close();if(days.has(today))change(today,d=>{d.oz=oz});else draw()};
 $('medx').onclick=()=>$('meddlg').close();
 $('medform').onsubmit=e=>{e.preventDefault();readMeds();meds=cleanMeds(draft.map((m,i)=>({...m,name:m.name.trim()||`Med ${i+1}`})));saveMeds();$('meddlg').close();
   if(days.has(today))change(today,d=>{d.medPlan=due(today);for(const id in d.meds)if(!d.medPlan.some(m=>m.id===id))delete d.meds[id]});else draw()};
 $('pclose').onclick=()=>$('photo').close();
-$('pdel').onclick=async()=>{const [k,t]=$('photo').dataset.id.split(':');$('photo').close();await change(k,d=>{delete d[t];if(t==='steps')for(const x of['n','edited','unread','shows'])delete d[x]},t,null)};
+/* today: removing a photo clears the entry. Past days: only the picture goes, the day keeps its credit */
+const PHOTO={gym:['gymAt'],steps:['stepsAt','n','edited','unread','shows']};
+const dropPhoto=(k,t)=>{if(t==='steps'&&reading===k){turn++;reading=''}return change(k,d=>{if(k===today){delete d[t];for(const x of PHOTO[t])delete d[x]}else d[t+'Gone']=true},t,null)};
+$('pdel').onclick=()=>{const [k,t]=$('photo').dataset.id.split(':');$('photo').close();dropPhoto(k,t)};
 $('gear').onclick=()=>{$('foodon').checked=foodOn;$('set').showModal()};$('sclose').onclick=()=>$('set').close();
 $('foodon').onchange=e=>{foodOn=e.target.checked;try{localStorage.petalFood=foodOn?'on':'off'}catch{}draw()};
 /* recap: one picture made on the phone, then the iPhone share menu. Never includes food notes or medicine names; medicine is off unless switched on. */
@@ -361,7 +385,7 @@ async function makeRecap(){
   const k=$('recap').dataset.k,d=get(k),T=tasks(d).filter(t=>t!=='meds'||$('recmeds').checked),W=1080,pics=[];
   for(const t of['gym','steps'])if(d[t]&&$('rec'+t).checked){const im=new Image();im.src=await url(k+':'+t);try{await im.decode();pics.push([t,im])}catch{}}
   if(mine!==made)return;
-  const lines=[['gym',d.gym?'Gym done':d.rest?'Rest day':'Gym not yet'],['steps',d.n!==undefined?`${num(d.n)} steps${d.edited?' (edited)':''}${d.shows?`, screenshot shows ${d.shows}`:''}`:d.steps?'Steps photo added':'Steps not yet'],['water',`${d.water} of ${BOTTLES} bottles`]];
+  const lines=[['gym',d.gym?`Gym done${taken(d,'gym',k).old?`. Photo ${taken(d,'gym',k).s.toLowerCase().replace(/ (\w)/,(m,c)=>' '+c.toUpperCase())}`:''}`:d.rest?'Rest day':'Gym not yet'],['steps',d.n!==undefined?`${num(d.n)} steps${d.edited?' (edited)':''}${d.shows?`, screenshot shows ${d.shows}`:taken(d,'steps',k).old?', screenshot from another day':''}`:d.steps?'Steps photo added':'Steps not yet'],['water',`${d.water} of ${BOTTLES} bottles, ${ozText(d)}`]];
   if(T.includes('meds'))lines.push(['meds',`Medicine: ${took(d)} of ${plan(d).length}`]);
   const ph=pics.length?760:0,c=document.createElement('canvas');c.width=W;c.height=400+(ph?ph+40:0)+lines.length*84+50;const x=c.getContext('2d'),font=(w,s)=>x.font=`${w} ${s}px ui-rounded,"SF Pro Rounded",system-ui,sans-serif`;
   x.fillStyle='#ffcfdd';x.fillRect(0,0,W,c.height);x.fillStyle='#3a0d28';font(800,84);x.fillText(fmt(k,{weekday:'long'}),60,170);font(600,44);x.fillText(fmt(k,{month:'long',day:'numeric'}),60,234);font(700,44);x.fillText(`${count(d,T)} of ${T.length} done`,60,310);
@@ -383,14 +407,14 @@ $('recgo').onclick=async()=>{if(!recap)return;if(PREVIEW){$('recmsg').textConten
 const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};
 let ready=null;
 $('save').onclick=async()=>{const say=m=>$('bkmsg').textContent=m;
-  try{if(!ready){say('Getting it ready…');const parts=['{"petal":1}\n',JSON.stringify({meds})+'\n'];for(const[k,d]of days){parts.push(new Blob([JSON.stringify({k,d})+'\n']));for(const t of['gym','steps'])if(d[t]){const p=await loadPhoto(k+':'+t);if(p)parts.push(new Blob([JSON.stringify({p:k+':'+t,type:p.type,b:b64(p.buf)})+'\n']))}}
+  try{if(!ready){say('Getting it ready…');const parts=['{"petal":1}\n',JSON.stringify({meds,oz})+'\n'];for(const[k,d]of days){parts.push(new Blob([JSON.stringify({k,d})+'\n']));for(const t of['gym','steps'])if(d[t]){const p=await loadPhoto(k+':'+t);if(p)parts.push(new Blob([JSON.stringify({p:k+':'+t,type:p.type,b:b64(p.buf)})+'\n']))}}
       ready=new File(parts,`petal-backup-${today}.txt`,{type:'text/plain'});if(navigator.canShare?.({files:[ready]})){$('save').textContent='Choose where to save';say('Ready.');return}}
     if(navigator.canShare?.({files:[ready]}))await navigator.share({files:[ready]});else{const a=document.createElement('a');a.href=URL.createObjectURL(ready);a.download=ready.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
     say('Backup created.')}catch(e){say(e.name==='AbortError'?'Backup not saved.':"The backup couldn't be made. Try again.")}
   ready=null;$('save').textContent='Save a backup'};
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;const say=m=>$('bkmsg').textContent=m;say('Restoring…');let n=0,okFile=false;const pend=new Map();
-  const line=async s=>{if(!s.trim())return;const o=JSON.parse(s);if(o.petal){okFile=true;return}if(!okFile)throw 0;if(o.meds){meds=cleanMeds(o.meds);saveMeds();return}
-    if(o.k&&/^\d{4}-\d\d-\d\d$/.test(o.k)){const d={water:Math.max(0,Math.min(BOTTLES,o.d.water|0)),food:(Array.isArray(o.d.food)?o.d.food:[]).map(f=>({id:String(f.id),t:String(f.t),text:String(f.text)}))};if(o.d.rest)d.rest=true;if(Number.isInteger(o.d.n)&&o.d.n>=0&&o.d.n<=150000)d.n=o.d.n;for(const x of['edited','unread'])if(o.d[x])d[x]=true;if(o.d.medPlan){d.medPlan=cleanMeds(o.d.medPlan);d.meds={};for(const m of d.medPlan)if(o.d.meds?.[m.id])d.meds[m.id]=String(o.d.meds[m.id]).slice(0,20)}if(o.d.shows)d.shows=String(o.d.shows).slice(0,20);await put(o.k,d);n++}
+  const line=async s=>{if(!s.trim())return;const o=JSON.parse(s);if(o.petal){okFile=true;return}if(!okFile)throw 0;if(o.meds){meds=cleanMeds(o.meds);saveMeds();if(o.oz>=1&&o.oz<=128){oz=+o.oz;saveOz()}return}
+    if(o.k&&/^\d{4}-\d\d-\d\d$/.test(o.k)){const d={water:Math.max(0,Math.min(BOTTLES,o.d.water|0)),food:(Array.isArray(o.d.food)?o.d.food:[]).map(f=>({id:String(f.id),t:String(f.t),text:String(f.text)}))};if(o.d.rest)d.rest=true;if(Number.isInteger(o.d.n)&&o.d.n>=0&&o.d.n<=150000)d.n=o.d.n;for(const x of['edited','unread'])if(o.d[x])d[x]=true;for(const t of['gym','steps']){if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.d[t+'At']))d[t+'At']=o.d[t+'At'];if(o.d[t+'Gone'])d[t]=d[t+'Gone']=true}if(o.d.oz>=1&&o.d.oz<=128)d.oz=+o.d.oz;if(o.d.medPlan){d.medPlan=cleanMeds(o.d.medPlan);d.meds={};for(const m of d.medPlan)if(o.d.meds?.[m.id])d.meds[m.id]=String(o.d.meds[m.id]).slice(0,20)}if(o.d.shows)d.shows=String(o.d.shows).slice(0,20);await put(o.k,d);n++}
     else if(/^\d{4}-\d\d-\d\d:(gym|steps)$/.test(o.p)){const[k,t]=o.p.split(':'),d=structuredClone(get(k));d[t]=true;await put(k,d,t,{type:'image/jpeg',buf:Uint8Array.from(atob(o.b),c=>c.charCodeAt(0)).buffer});forget(o.p)}};
   try{const r=f.stream().getReader(),dec=new TextDecoder();let buf='';for(;;){const{done,value}=await r.read();buf+=done?dec.decode():dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const s=buf.slice(0,i);buf=buf.slice(i+1);await line(s)}if(done)break}await line(buf);say(`Restored ${n} ${n===1?'day':'days'}.`)}
   catch{say(n?`Stopped partway. ${n} days were restored.`:"That isn't a backup from this app.")}e.target.value='';shown='';draw()};
@@ -398,8 +422,8 @@ $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;const say
 function sample(){ /* made-up days, preview page only */
   const pic=(a,b,txt)=>{const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,800,600);x.fillStyle=b;for(const[X,Y,W,H]of[[130,190,60,220],[210,140,70,320],[280,275,240,50],[520,140,70,320],[610,190,60,220]])x.fillRect(X,Y,W,H);x.fillStyle='#3a0d28';x.font='700 38px system-ui';x.textAlign='center';x.fillText(txt,400,555);return new Promise(r=>c.toBlob(async v=>r({type:'image/jpeg',buf:await v.arrayBuffer()}),'image/jpeg',.8))};
   return Promise.all([pic('#ff9c92','#3a0d28','Sample gym photo'),pic('#ffd766','#fff1c4','Sample step screenshot')]).then(([g,s])=>{
-    for(let i=1;i<75;i++){const k=add(today,-i),r=(i*7919+i*i*31)%100,d=blank();if(r<8){continue}if(r%7===0)d.rest=true;else if(r<74){d.gym=true;mem.set(k+':gym',g)}if((r*3)%100<78){d.steps=true;d.n=4200+(i*2711)%7300;mem.set(k+':steps',s)}d.water=r%5===0?2:r%11===0?1:3;d.medPlan=due(k);d.meds=r%9===0?{m1:'8:05 AM'}:{m1:'8:05 AM',m2:'9:30 PM'};if(r%6)d.food=[{id:'a',t:'8:40 AM',text:'Oats with banana'},{id:'b',t:'1:10 PM',text:'Rice, dal and salad'},{id:'c',t:'7:45 PM',text:'Pasta with friends'}];days.set(k,d)}
-    days.set(today,{gym:true,steps:true,n:8412,water:2,medPlan:structuredClone(meds),meds:{m1:'8:10 AM'},food:[{id:'x',t:'8:30 AM',text:'Eggs and toast'},{id:'y',t:'12:50 PM',text:'Burrito bowl'}]});mem.set(today+':gym',g);mem.set(today+':steps',s)})}
+    for(let i=1;i<75;i++){const k=add(today,-i),r=(i*7919+i*i*31)%100,d=blank();if(r<8){continue}if(r%7===0)d.rest=true;else if(r<74){d.gym=true;d.gymAt=k+'T07:30';mem.set(k+':gym',g)}if((r*3)%100<78){d.steps=true;d.stepsAt=k+'T21:10';d.n=4200+(i*2711)%7300;mem.set(k+':steps',s)}d.water=r%5===0?2:r%11===0?1:3;d.medPlan=due(k);d.meds=r%9===0?{m1:'8:05 AM'}:{m1:'8:05 AM',m2:'9:30 PM'};if(r%6)d.food=[{id:'a',t:'8:40 AM',text:'Oats with banana'},{id:'b',t:'1:10 PM',text:'Rice, dal and salad'},{id:'c',t:'7:45 PM',text:'Pasta with friends'}];days.set(k,d)}
+    days.set(today,{gym:true,gymAt:today+'T07:42',steps:true,stepsAt:today+'T21:05',n:8412,water:2,medPlan:structuredClone(meds),meds:{m1:'8:10 AM'},food:[{id:'x',t:'8:30 AM',text:'Eggs and toast'},{id:'y',t:'12:50 PM',text:'Burrito bowl'}]});mem.set(today+':gym',g);mem.set(today+':steps',s)})}
 
 for(const c of document.querySelectorAll('.chip[data-i]')){c.style.background=`var(--${c.dataset.i})`;c.innerHTML=`<svg class="ln" viewBox="0 0 24 24">${ICON[c.dataset.i]}</svg>`}
 const fullDay={gym:true,steps:true,water:3,food:[1],medPlan:[{id:'a'}],meds:{a:1}};$('navf').innerHTML=[45,135,225,315].map(a=>`<path d="${PETAL}" transform="rotate(${a})" fill="currentColor"/>`).join('');$('insf').innerHTML=flower(fullDay);
