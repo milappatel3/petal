@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Petal</title>
+<meta name="claude:search" content="A phone-sized daily habit tracker. Each day is a five-petal flower that fills in as you add a gym photo, a step count photo, food notes, three bottles of water and the medicine you took. A progress page shows a month of flowers and trends. Pink, rounded and simple.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffcfdd" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#2b0c1f" media="(prefers-color-scheme:dark)">
+<!--PWA-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Petal">
+<!--/PWA-->
+<style>
+/* Design tokens: change the look here. */
+:root{color-scheme:light dark;
+--field:light-dark(#ffcfdd,#2b0c1f);--sheet:light-dark(#fff,#3a142b);--ink:light-dark(#3a0d28,#ffe9f0);--soft:light-dark(#7d4a66,#d5a5bb);
+--line:light-dark(#f6dfe7,#54263f);--empty:light-dark(#fff,#4d2039);--tint:light-dark(#fff0f5,#4a1d37);
+--gym:#ff6b5e;--steps:#ffbe1a;--food:#4cc285;--water:#4ea3ff;--meds:#b795ff;--on:#3a0d28}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--field);color:var(--ink);font:17px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.02em}h2{font-size:22px;line-height:1.2;font-weight:750}h3{font-size:18px;font-weight:700;line-height:1.25}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.soft{color:var(--soft);font-size:15px}
+.app{max-width:480px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:var(--sheet);font-weight:700;font-size:16px}
+.btn.quiet{background:var(--tint);color:var(--ink)}
+.icon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+svg{display:block}.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheet{background:var(--sheet);border-radius:32px 32px 0 0;flex:1;padding:8px 20px calc(104px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<style>
+.week{display:grid;grid-template-columns:repeat(7,1fr);padding:10px 12px 0}
+.week button{display:grid;justify-items:center;gap:3px;padding:7px 0;border-radius:18px;font-size:14px;font-weight:600;min-height:72px}
+.week svg{width:28px}.week button[aria-current]{background:var(--ink);color:var(--field)}.week button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:start;justify-content:space-between;padding:16px 14px 0 20px}
+.hero{display:grid;justify-items:center;padding:0 20px 18px;text-align:center}
+#big{width:min(66vw,264px);overflow:visible}#big g[role=button]{cursor:pointer}
+.fill{transition:transform .55s cubic-bezier(.3,1.7,.5,1)}
+#big.done .heart{fill:var(--steps)}#big.done{animation:sway .9s ease-out}
+@keyframes sway{30%{transform:rotate(14deg) scale(1.05)}65%{transform:rotate(-6deg)}}
+.task{padding:18px 0;border-bottom:1px solid var(--line);scroll-margin-top:12px}.task:last-of-type{border:0}
+.head{display:flex;align-items:center;gap:12px}.head>div:nth-child(2){flex:1}
+.chip{width:44px;height:44px;border-radius:50% 50% 50% 14px;display:grid;place-items:center;color:var(--on);flex:none}
+.chip svg{width:24px}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+label.btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}label.btn:focus-within{outline:3px solid var(--water);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.shot{display:block;width:100%;margin-top:12px;border-radius:20px;overflow:hidden;background:var(--tint)}.shot img{display:block;width:100%;height:220px;object-fit:cover}
+.bignum{font-size:20px;font-weight:650;margin-top:10px}.bignum b{font-size:44px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+#b-steps .shot img{object-position:0 10%}
+#foods{list-style:none;margin:10px 0 0;padding:0}#foods li{display:flex;align-items:center;gap:10px;min-height:44px}#foods span{flex:1;overflow-wrap:anywhere}#foods time{color:var(--soft);font-size:14px;width:70px;flex:none}
+#foodform{display:flex;gap:8px;margin-top:10px}#foodform input{flex:1;height:48px;border-radius:24px;border:2px solid var(--line);background:none;padding:0 16px}#foodform input::placeholder{color:var(--soft)}
+#bottles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#bottles button{background:var(--tint);border-radius:20px;padding:12px 0;display:grid;place-items:center}#bottles svg{height:84px}
+#bottles .w{transition:transform .45s ease-out;transform:translateY(62px)}#bottles [aria-pressed=true] .w{transform:none}
+#pills{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}#pills button{background:var(--tint);border-radius:20px;padding:16px 10px 12px;display:grid;justify-items:center;align-content:start;gap:2px;font-weight:650;font-size:16px}
+#pills svg{height:44px;margin-bottom:6px}#pills .p{fill:var(--empty);transition:fill .3s}#pills [aria-pressed=true] .p{fill:var(--meds)}#pills span{overflow-wrap:anywhere;max-width:100%}#pills small{font-size:14px;font-weight:500;color:var(--soft)}
+</style>
+<main id="day" style="display:contents">
+  <div>
+    <div class="week" id="week" role="group" aria-label="This week"></div>
+    <div class="top"><div><h1 id="dname"></h1><p id="ddate" style="font-weight:600"></p></div>
+      <button class="icon" id="gear" aria-label="Settings"><svg class="ln" width="26" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+    <div class="hero"><svg id="big" viewBox="-50 -50 100 100"></svg><h2 id="score" aria-live="polite"></h2><p class="soft" id="left"></p>
+      <button class="btn" id="back" style="margin-top:12px" hidden>Go to today</button></div>
+  </div>
+  <div class="sheet">
+    <section class="task" id="t-gym"><div class="head"><div class="chip" data-i="gym"></div><div><h3>Gym photo</h3><p class="soft" id="s-gym"></p></div></div><div id="b-gym"></div></section>
+    <section class="task" id="t-steps"><div class="head"><div class="chip" data-i="steps"></div><div><h3>Step count</h3><p class="soft" id="s-steps"></p></div></div><div id="b-steps"></div></section>
+    <section class="task" id="t-food"><div class="head"><div class="chip" data-i="food"></div><div><h3>Food</h3><p class="soft" id="s-food"></p></div></div>
+      <ul id="foods"></ul><form id="foodform" autocomplete="off"><input id="foodin" maxlength="200" placeholder="What did you have?" aria-label="What did you have?" enterkeyhint="done"><button class="btn">Add</button></form></section>
+    <section class="task" id="t-water"><div class="head"><div class="chip" data-i="water"></div><div><h3>Water</h3><p class="soft" id="s-water"></p></div></div><div id="bottles"></div></section>
+    <section class="task" id="t-meds"><div class="head"><div class="chip" data-i="meds"></div><div><h3>Medicine</h3><p class="soft" id="s-meds"></p></div><button class="btn quiet" id="medopen" data-meds>Edit</button></div><div id="pills"></div></section>
+    <button class="btn quiet" id="share" style="width:100%;margin-top:6px">Share my day</button>
+  </div>
+</main>
+<style>
+.month{display:flex;align-items:center;justify-content:space-between;padding:16px 8px 4px 20px}.month div{display:flex}
+.month button:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);padding:4px 12px 22px;row-gap:2px;text-align:center}.cal i{font-style:normal;font-size:14px;color:var(--soft);font-weight:600}
+.cal button{display:grid;justify-items:center;padding:5px 0;border-radius:16px;font-size:14px;font-weight:600;min-height:56px}.cal svg{width:32px}.cal button:disabled{opacity:.4;cursor:default}.cal .now{background:var(--ink);color:var(--field)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--tint);border-radius:22px;padding:4px;margin:14px 0 4px}.seg button{min-height:44px;border-radius:19px;font-weight:650;font-size:15px}.seg [aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.trend{padding:16px 0;border-bottom:1px solid var(--line)}.trend:last-child{border:0}
+.bars{display:flex;align-items:end;gap:3px;height:56px;margin-top:12px}.bars span{flex:1;border-radius:5px;min-height:5px;background:var(--line)}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-top:5px}
+</style>
+<main id="prog" style="display:contents" hidden>
+  <div><div class="month"><div style="display:block"><h1 id="mname" style="font-size:32px"></h1><p id="msum" style="font-weight:600"></p></div><div><button class="icon" id="mprev" aria-label="Previous month"><svg class="ln" width="26" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="icon" id="mnext" aria-label="Next month"><svg class="ln" width="26" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
+  <div class="cal" id="cal"></div></div>
+  <div class="sheet"><div class="seg" id="seg" role="group" aria-label="Time range"><button data-r="7">Week</button><button data-r="30">Month</button><button data-r="182">6 months</button></div><div id="trends"></div></div>
+</main>
+<style>
+nav{position:fixed;inset:auto 0 0;background:var(--sheet);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav div{max-width:480px;margin:auto;display:grid;grid-template-columns:1fr 1fr}nav button{min-height:58px;display:grid;justify-items:center;align-content:center;font-size:14px;font-weight:650;color:var(--soft)}nav [aria-current]{color:var(--ink)}
+dialog{border:0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));background:var(--sheet);color:var(--ink);width:100%;max-width:480px;margin:auto auto 0;border-radius:32px 32px 0 0;max-height:92dvh}dialog::backdrop{background:#2b0c1fb3}
+dialog .row{padding:16px 0;border-bottom:1px solid var(--line)}dialog .row .btn{margin-top:10px}
+#photo{max-width:480px}#photo img{width:100%;max-height:66dvh;object-fit:contain;border-radius:16px;display:block;margin-bottom:14px}
+.medrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 6px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}.medrow select{font:inherit;font-size:16px;color:inherit;background:var(--tint);border:0;border-radius:18px;height:44px;padding:0 14px;margin-top:8px}.medrow .field{font-size:17px;font-weight:600;height:50px;margin:10px 0 0}.medrow .icon{margin-top:10px}
+.field{width:100%;height:56px;border-radius:20px;border:2px solid var(--line);background:none;padding:0 16px;font-size:26px;font-weight:700;margin:14px 0 6px}#recimg{display:block;width:100%;max-height:50dvh;object-fit:contain;margin:14px 0;border-radius:16px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px}.sw input{appearance:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer}.sw input::after{content:"";position:absolute;inset:3px auto 3px 3px;width:26px;border-radius:50%;background:#fff;transition:transform .2s}.sw input:checked{background:var(--food)}.sw input:checked::after{transform:translateX(20px)}
+#install{position:fixed;inset:0;z-index:5;background:var(--field);overflow:auto;padding:calc(36px + env(safe-area-inset-top)) 24px 36px}#install>div{max-width:400px;margin:auto}#install svg{width:170px;margin:0 auto 20px}#install ol{padding-left:1.3em;margin:18px 0 26px}#install li{margin:10px 0}
+</style>
+<nav aria-label="Main"><div><button id="n-day"><svg width="28" viewBox="-50 -50 100 100"><g id="navf"></g></svg>Today</button><button id="n-prog"><svg class="ln" width="28" viewBox="0 0 24 24"><path d="M5 19v-6M12 19V5M19 19v-9"/></svg>Progress</button></div></nav>
+</div>
+<dialog id="photo" aria-label="Photo"><img alt=""><div class="act"><button class="btn" id="pclose">Close</button><button class="btn quiet" id="pdel">Remove photo</button></div></dialog>
+<dialog id="num" aria-labelledby="numh"><form id="numform" autocomplete="off"><h2 id="numh">Steps in your screenshot</h2><p class="soft" style="margin-top:6px">The screenshot stays with it, and the number is marked as edited.</p><input id="numin" class="field" inputmode="numeric" maxlength="7" aria-label="Steps"><p class="soft" id="nummsg" role="status"></p><div class="act"><button class="btn">Save number</button><button type="button" class="btn quiet" id="numx">Cancel</button></div></form></dialog>
+<dialog id="recap" aria-labelledby="rech"><h2 id="rech">Share my day</h2><img id="recimg" alt="Your recap picture"><label class="sw" id="rg"><span>Include gym photo</span><input type="checkbox" id="recgym"></label><label class="sw" id="rs"><span>Include steps screenshot</span><input type="checkbox" id="recsteps"></label><label class="sw" id="rm"><span>Include medicine<br><span class="soft">Only how many, never the names</span></span><input type="checkbox" id="recmeds"></label><p class="soft" id="recmsg" role="status">Food notes are never included.</p><div class="act"><button class="btn" id="recgo">Share</button><button class="btn quiet" id="recx">Close</button></div></dialog>
+<dialog id="meddlg" aria-labelledby="medh"><form id="medform" autocomplete="off"><h2 id="medh">Your medicines</h2><p class="soft" style="margin-top:6px">Names stay on this phone. Past days keep the list they had.</p><div id="medrows"></div><button type="button" class="btn quiet" id="medadd" style="margin-top:10px">Add another</button><div class="act" style="margin-top:20px"><button class="btn">Save</button><button type="button" class="btn quiet" id="medx">Cancel</button></div></form></dialog>
+<dialog id="set" aria-labelledby="seth"><h2 id="seth">Settings</h2>
+  <div class="row"><label class="sw"><span><b>Food notes</b><br><span class="soft">Turn off to hide food.</span></span><input type="checkbox" id="foodon"></label></div>
+  <div class="row"><b>Medicine</b><p class="soft">Change names and days, or add and remove medicines.</p><button class="btn quiet" data-meds>Edit medicines</button></div>
+  <div class="row" id="bk"><b>Backup</b><p class="soft">Your days and photos are only on this phone. Save a copy to Files or iCloud every so often.</p><div class="act" style="margin:0"><button class="btn" id="save">Save a backup</button><label class="btn quiet" style="margin-top:10px">Restore<input class="sr" type="file" id="restore"></label></div><p class="soft" id="bkmsg" role="status" style="margin-top:8px"></p></div>
+  <button class="btn quiet" id="sclose" style="width:100%;margin-top:18px">Close</button></dialog>
+<div id="install" hidden><div><svg viewBox="-50 -50 100 100" id="insf"></svg><h1>Put Petal on your Home Screen first</h1><p style="margin-top:12px">Anything you log here in the browser won't carry over to the app.</p>
+<ol><li>Tap Share. On newer iPhones it's inside the ⋯ button.</li><li>Choose Add to Home Screen. You may need to scroll or tap More.</li><li>Tap Add, then open it from the new icon.</li></ol><button class="btn quiet" id="skip" style="background:var(--sheet)">Just look around</button></div></div>
+<script>
+{
+const PREVIEW=!!window.PETAL_PREVIEW, $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const LABEL={gym:'Gym',steps:'Steps',food:'Food',water:'Water',meds:'Medicine'}, BOTTLES=3;
+const ICON={
+gym:'<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>',
+steps:'<path d="M3 17V8.5c1.6 1.4 3.6 1.2 4.6-.7l1-1.8 4.2 5.3c1 1.200 2.300 1.900 3.800 2.100 2.700.4 4.400 1.300 4.400 3.600zM3 17h18M11 9.500l-1.800 1M13 12l-1.800 1"/>',
+food:'<path d="M3 12h18a9 9 0 0 1-5.500 8h-7A9 9 0 0 1 3 12zM9 8.500c-1.200-1.300 1.200-2.200 0-3.800M14 8.500c-1.200-1.300 1.200-2.200 0-3.800"/>',
+water:'<path d="M12 3.500c3.500 4 6 7 6 10.300a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.300z"/>',
+meds:'<g transform="rotate(-45 12 12)"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></g>'};
+const PETAL='M0-5C-27-12-27-47 0-47C27-47 27-12 0-5Z';
+
+/* dates: always the phone's own local day */
+const pad=n=>String(n).padStart(2,'0'), key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const date=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+const add=(k,n)=>{const d=date(k);d.setDate(d.getDate()+n);return key(d)};
+const fmt=(k,o)=>date(k).toLocaleDateString(undefined,o);
+
+/* storage: IndexedDB on the phone, or memory in the preview */
+let idb=null; const mem=new Map();
+const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('petal',1);r.onupgradeneeded=()=>{r.result.createObjectStore('days');r.result.createObjectStore('photos')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=(stores,mode,fn)=>new Promise((ok,no)=>{const t=idb.transaction(stores,mode),r=fn(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)});
+const days=new Map(), blank=()=>({water:0,food:[]}), get=k=>{const d=days.get(k)||blank();return d.medPlan?d:{...d,medPlan:due(k)}};
+/* photo: undefined = unchanged, null = removed, else {type,buf} */
+async function put(k,day,slot,photo){
+  if(idb)await tx(['days','photos'],'readwrite',t=>{t.objectStore('days').put(day,k);if(slot){const s=t.objectStore('photos');photo?s.put(photo,k+':'+slot):s.delete(k+':'+slot)}});
+  else if(slot)photo?mem.set(k+':'+slot,photo):mem.delete(k+':'+slot);
+  days.set(k,day);
+}
+const loadPhoto=id=>idb?tx(['photos'],'readonly',t=>t.objectStore('photos').get(id)):Promise.resolve(mem.get(id));
+const urls=new Map();
+async function url(id){if(!urls.has(id)){const p=await loadPhoto(id);if(!p)return'';urls.set(id,URL.createObjectURL(new Blob([p.buf],{type:p.type})))}return urls.get(id)}
+const forget=id=>{if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}};
+
+/* what counts. A steps photo counts once it has a number (d.unread = not read yet) */
+let foodOn=true; try{foodOn=localStorage.petalFood!=='off'}catch{}
+/* medicine list: rename in the app. Each day keeps its own copy (medPlan), so later edits don't rewrite history */
+let meds=[{id:'m1',name:'Med 1'},{id:'m2',name:'Med 2'}];
+const cleanMeds=a=>(Array.isArray(a)?a:[]).slice(0,8).map(m=>({id:String(m.id).slice(0,20),name:String(m.name).slice(0,60),...(Number.isInteger(m.day)&&m.day>=0&&m.day<7?{day:m.day}:{})}));
+try{const m=!PREVIEW&&localStorage.petalMeds;if(m)meds=cleanMeds(JSON.parse(m))}catch{}
+/* day: 0-6 = that weekday only, none = every day */
+const due=k=>structuredClone(meds.filter(m=>m.day===undefined||m.day===date(k).getDay()));
+const plan=d=>d.medPlan||meds, took=d=>plan(d).filter(m=>d.meds&&d.meds[m.id]).length;
+const saveMeds=()=>{if(!PREVIEW)try{localStorage.petalMeds=JSON.stringify(meds)}catch{}};
+/* a day with no medicine due has no medicine petal */
+const tasks=d=>['gym','steps','food','water','meds'].filter(t=>t==='food'?foodOn:t==='meds'?meds.length&&d?.medPlan?.length!==0:true);
+const amount=(d,t)=>t==='gym'?+!!(d.gym||d.rest):t==='steps'?+!!(d.steps&&!d.unread):t==='food'?+(d.food.length>0):t==='meds'?(plan(d).length?took(d)/plan(d).length:0):Math.min(d.water/BOTTLES,1);
+const slim=n=>n>4?.84:1, count=(d,T=tasks(d))=>T.filter(t=>amount(d,t)===1).length, any=d=>tasks(d).some(t=>amount(d,t)>0);
+function flower(d,big){
+  const T=tasks(d),n=T.length;
+  return T.map((t,i)=>{const a=i*360/n-(n===4?45:0),r=(a-90)*Math.PI/180,x=Math.cos(r)*31,y=Math.sin(r)*31,v=amount(d,t),s=v?.45+.55*v:0;
+    const p=`<g transform="rotate(${a}) scale(${slim(n)} 1)"><path d="${PETAL}" fill="var(--empty)"/><path class="fill" data-t="${t}" d="${PETAL}" fill="var(--${t})" style="transform:scale(${s})"/></g>`;
+    return big?`<g role="button" tabindex="0" data-go="${t}" aria-label="${LABEL[t]}">${p}<g class="ln" style="color:${v===1?'var(--on)':'var(--soft)'}" data-ic="${t}" transform="translate(${x-7} ${y-7}) scale(.58)">${ICON[t]}</g></g>`:p}).join('')+`<circle class="heart" r="${big?7:9}" fill="${count(d)===n?'var(--steps)':'var(--field)'}"/>`;
+}
+const mini=d=>`<svg viewBox="-50 -50 100 100" aria-hidden="true">${flower(d)}</svg>`;
+
+const num=n=>n.toLocaleString();
+const stepsNum=d=>d.n===undefined?'':`<p class="bignum"><b>${num(d.n)}</b> steps</p>`;
+const stepsText=(d,live)=>reading===sel?'Reading your steps…':d.unread?(live?"Couldn't find the number. Try a clearer screenshot, or enter it.":'Photo added, number not read'):d.n===undefined?'Added':d.shows?`Screenshot shows ${d.shows}${d.edited?', number edited':''}`:d.edited?'Number edited':'From your screenshot';
+let reading='';
+let today=key(new Date()), sel=today, view='day', month=today.slice(0,7), range=7, shown='', drawn=0;
+
+function drawWeek(){
+  const start=add(sel,-date(sel).getDay());
+  $('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{const k=add(start,i),d=get(k);
+    return `<button data-k="${k}" ${k===sel?'aria-current="date"':''} ${k>today?'disabled':''} aria-label="${fmt(k,{weekday:'long',month:'long',day:'numeric'})}, ${count(d)} of ${tasks(d).length} done"><span>${fmt(k,{weekday:'narrow'})}</span>${mini(d)}<span>${+k.slice(8)}</span></button>`}).join('');
+}
+async function drawDay(){
+  const mine=++drawn,k=sel,d=get(k),live=k===today,T=tasks(d),n=count(d),big=$('big'),sig=k+T;
+  drawWeek();
+  $('dname').textContent=live?'Today':fmt(k,{weekday:'long'}); $('ddate').textContent=fmt(k,live?{weekday:'long',month:'long',day:'numeric'}:{month:'long',day:'numeric',year:'numeric'});
+  if(shown!==sig){big.innerHTML=flower(d,true);shown=sig}
+  else{for(const p of big.querySelectorAll('.fill')){const v=amount(d,p.dataset.t);p.style.transform=`scale(${v?.45+.55*v:0})`}
+    for(const g of big.querySelectorAll('[data-ic]'))g.style.color=amount(d,g.dataset.ic)===1?'var(--on)':'var(--soft)';
+    big.querySelector('.heart').setAttribute('fill',n===T.length?'var(--steps)':'var(--field)')}
+  big.classList.toggle('done',n===T.length&&live);
+  $('score').textContent=n===T.length?(live?'All done for today':'Full bloom'):`${n} of ${T.length} done`;
+  const rest=T.filter(t=>amount(d,t)<1).map(t=>LABEL[t].toLowerCase());
+  $('left').textContent=live&&rest.length?`Still open: ${rest.join(', ')}`:'';
+  $('back').hidden=live; $('share').hidden=!live;
+  for(const t of ['gym','steps']){
+    const box=$('b-'+t),has=d[t];
+    $('s-'+t).textContent=t==='steps'&&has?stepsText(d,live):has?'Added':t==='gym'&&d.rest?'Rest day':live?(t==='gym'?'A quick picture from your workout':'Upload a screenshot and the app reads the number'):'No photo';
+    const src=has?await url(k+':'+t):''; if(mine!==drawn)return;
+    box.innerHTML=(t==='steps'&&has?stepsNum(d):'')+(src?`<button class="shot" data-view="${t}" aria-label="Open ${LABEL[t].toLowerCase()} photo"><img alt="" src="${src}"></button>`:'')+
+      (live?`<div class="act"><label class="btn ${has?'quiet':''}">${has?'Replace photo':'Add photo'}<input class="sr" type="file" accept="image/*" data-up="${t}"></label>${t==='gym'&&!has?`<button class="btn quiet" data-rest aria-pressed="${!!d.rest}">${d.rest?'Undo rest day':'Rest day'}</button>`:''}${t==='steps'&&has&&reading!==k?`<button class="btn quiet" data-num>${d.n===undefined?'Enter number':'Fix number'}</button>`:''}</div>`:'');
+  }
+  $('t-food').hidden=!foodOn; $('foodform').hidden=!live;
+  $('s-food').textContent=d.food.length?'':live?'Add things as you go':'No notes';
+  $('foods').innerHTML=d.food.map(f=>`<li><time>${esc(f.t)}</time><span>${esc(f.text)}</span>${live?`<button class="icon" data-del="${esc(f.id)}" aria-label="Remove ${esc(f.text)}"><svg class="ln" width="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:''}</li>`).join('');
+  $('s-water').textContent=`${d.water} of ${BOTTLES} bottles`;
+  const bs=$('bottles');
+  if(!bs.children.length)bs.innerHTML=[1,2,3].map(i=>`<button data-w="${i}"><svg viewBox="0 0 40 84" aria-hidden="true"><clipPath id="c${i}"><path d="M13 14h14v5c0 4 7 6 7 14v42a7 7 0 0 1-7 7H13a7 7 0 0 1-7-7V33c0-8 7-10 7-14z"/></clipPath><rect x="12" y="2" width="16" height="9" rx="3" fill="var(--ink)"/><g clip-path="url(#c${i})"><rect width="40" height="84" fill="var(--empty)"/><rect class="w" y="22" width="40" height="62" fill="var(--water)"/></g><path d="M13 14h14v5c0 4 7 6 7 14v42a7 7 0 0 1-7 7H13a7 7 0 0 1-7-7V33c0-8 7-10 7-14z" fill="none" stroke="var(--ink)" stroke-width="2"/></svg></button>`).join('');
+  $('t-meds').hidden=!meds.length; $('medopen').hidden=!live;
+  const mp=plan(d),mt=mp.filter(m=>d.meds?.[m.id]).length,ms=JSON.stringify(mp),pl=$('pills'); $('s-meds').textContent=mp.length?`${mt} of ${mp.length} taken`:live?'Nothing due today':'Nothing was due';
+  if(pl.dataset.s!==ms){pl.dataset.s=ms;pl.innerHTML=mp.map(m=>`<button data-m="${esc(m.id)}"><svg viewBox="0 0 88 44" aria-hidden="true"><rect class="p" x="2" y="4" width="84" height="36" rx="18" stroke="var(--ink)" stroke-width="2.500"/><path d="M44 4v36" stroke="var(--ink)" stroke-width="2.500"/></svg><span>${esc(m.name)}</span><small></small></button>`).join('')}
+  for(const b of pl.children){const at=d.meds?.[b.dataset.m];b.setAttribute('aria-pressed',!!at);b.querySelector('small').textContent=at?`Taken ${at}`:live?'Tap when taken':'Not marked';b.disabled=!live}
+  for(const b of bs.children){const i=+b.dataset.w;b.setAttribute('aria-pressed',i<=d.water);b.setAttribute('aria-label','Bottle '+i);b.disabled=!live}
+}
+function drawProg(){
+  const [y,m]=month.split('-').map(Number),first=`${month}-01`,len=new Date(y,m,0).getDate();
+  $('mname').textContent=fmt(first,{month:'long',year:'numeric'});
+  const ks=Array.from({length:len},(_,i)=>add(first,i)),full=ks.filter(k=>count(get(k))===tasks(get(k)).length).length,some=ks.filter(k=>any(get(k))).length;
+  $('msum').textContent=some?`${some} ${some===1?'day':'days'} logged, ${full} in full bloom`:'Nothing logged yet';
+  $('mnext').disabled=month>=today.slice(0,7);
+  $('cal').innerHTML=[0,1,2,3,4,5,6].map(i=>`<i>${fmt(add('2023-01-01',i),{weekday:'narrow'})}</i>`).join('')+'<span></span>'.repeat(date(first).getDay())+
+    ks.map(k=>`<button data-k="${k}" class="${k===today?'now':''}" ${k>today?'disabled':''} aria-label="${fmt(k,{month:'long',day:'numeric'})}, ${count(get(k))} of ${tasks(get(k)).length} done">${mini(get(k))}<span>${+k.slice(8)}</span></button>`).join('');
+  for(const b of $('seg').children)b.setAttribute('aria-pressed',+b.dataset.r===range);
+  /* only count days since the first log, so starting out never looks like missing days */
+  const used=[...days.keys()].filter(k=>any(days.get(k))).sort()[0]||today, from=add(today,1-range), start=used>from?used:from;
+  const list=(a,b)=>{const o=[];for(let k=a;k<=b;k=add(k,1))o.push(k);return o}, now=list(start,today), prevFrom=add(from,-range), prev=used<=prevFrom?list(prevFrom,add(from,-1)):null;
+  /* food stays as notes: no counts or charts */
+  $('trends').innerHTML=tasks().filter(t=>t!=='food').map(t=>{
+    const on=t==='meds'?now.filter(k=>get(k).medPlan.length):now,hit=a=>a.filter(k=>amount(get(k),t)===1).length,h=hit(now),diff=prev?h-hit(prev):null,name={7:'week',30:'month',182:'six months'}[range];
+    const all=list(from,today),bars=range<182?all.map(k=>amount(get(k),t)):Array.from({length:26},(_,i)=>all.slice(i*7,i*7+7).reduce((s,k)=>s+(amount(get(k),t)===1),0)/7);
+    let extra='';if(t==='steps'){const got=a=>a.map(k=>get(k).n).filter(n=>n!==undefined),mean=a=>a.length?a.reduce((s,n)=>s+n,0)/a.length:0,v=range<182?all.map(k=>get(k).n||0):Array.from({length:26},(_,i)=>mean(got(all.slice(i*7,i*7+7)))),mx=Math.max(...v);
+      if(mx){bars.splice(0,bars.length,...v.map(n=>n/mx));extra=`Average ${num(Math.round(mean(got(now))))} steps a day`}}
+    const cmp=extra?extra:diff===null?'':diff===0?`Same as the ${name} before`:`${Math.abs(diff)} ${diff>0?'more':'fewer'} than the ${name} before`;
+    return `<div class="trend"><div class="head"><div class="chip" style="background:var(--${t})"><svg class="ln" viewBox="0 0 24 24">${ICON[t]}</svg></div><div><h3>${LABEL[t]}: ${h} of ${on.length} days</h3><p class="soft">${cmp}</p></div></div><div class="bars" aria-hidden="true">${bars.map(v=>`<span style="height:${v*100}%;${v?`background:var(--${t})`:''}"></span>`).join('')}</div><div class="ends"><span>${fmt(from,{month:'short',day:'numeric'})}</span><span>Today</span></div></div>`}).join('');
+}
+function draw(){
+  $('day').hidden=view!=='day';$('prog').hidden=view==='day';
+  $('n-day').toggleAttribute('aria-current',view==='day');$('n-prog').toggleAttribute('aria-current',view!=='day');
+  return view==='day'?drawDay():drawProg();
+}
+function go(k){sel=k;view='day';draw();scrollTo(0,0)}
+/* new day: move to it by itself */
+function tick(){const t=key(new Date());if(t!==today){today=t;month=t.slice(0,7);go(t)}}
+setInterval(tick,15000);for(const e of['visibilitychange','focus','pageshow'])addEventListener(e,()=>{if(!document.hidden)tick()},true);
+
+let queue=Promise.resolve();
+/* every change is saved straight away, one after another, to the day it was made on */
+function change(k,fn,slot,photo){return queue=queue.then(async()=>{const d=structuredClone(get(k));fn(d);try{await put(k,d,slot,photo);if(slot)forget(k+':'+slot)}catch(e){await draw();$('left').textContent="That didn't save. Check the phone has free storage, then try again.";scrollTo(0,0);return}await draw()})}
+
+/* toBlob can stall after a dialog has been open, so convert directly */
+const jpeg=(c,q)=>Uint8Array.from(atob(c.toDataURL('image/jpeg',q).split(',')[1]),x=>x.charCodeAt(0)).buffer;
+async function shrink(file){
+  const u=URL.createObjectURL(file);
+  try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const buf=jpeg(c,.82);if(!buf.byteLength)throw Error('empty');return{type:'image/jpeg',buf}}finally{URL.revokeObjectURL(u)}
+}
+/* steps reader: runs on the phone, the picture is never sent anywhere */
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+async function ocr(file){
+  if(!window.Tesseract)await script('ocr/tesseract.min.js');if(!window.OCR_ENG)await script('ocr/eng.js');
+  const at=p=>new URL('ocr/'+p,document.baseURI).href,data=Uint8Array.from(atob(window.OCR_ENG),c=>c.charCodeAt(0));
+  const w=await Tesseract.createWorker([{code:'eng',data}],1,{workerPath:at('worker.min.js'),corePath:at('core.wasm.js'),workerBlobURL:false,cacheMethod:'none',errorHandler:()=>{}});
+  const u=URL.createObjectURL(file);
+  try{const im=new Image();im.src=u;await im.decode();await w.setParameters({tessedit_pageseg_mode:'11'});let best={};
+    for(const width of[1000,620,1500]){const c=document.createElement('canvas');c.width=width;c.height=Math.min(4000,Math.round(im.naturalHeight*width/im.naturalWidth));const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+      const px=x.getImageData(0,0,c.width,c.height),a=px.data;let sum=0;for(let i=0;i<a.length;i+=4){const g=a[i]*.3+a[i+1]*.59+a[i+2]*.11;a[i]=a[i+1]=a[i+2]=g;sum+=g}
+      if(sum/(a.length/4)<110)for(let i=0;i<a.length;i+=4)a[i]=a[i+1]=a[i+2]=255-a[i];x.putImageData(px,0,0);
+      const r=findSteps((await w.recognize(c)).data.words.map(q=>({s:q.text,x:q.bbox.x0,X:q.bbox.x1,y:q.bbox.y0,Y:q.bbox.y1})),today);
+      best={...r,shows:best.shows||r.shows,average:best.average||r.average};if(r.n!==undefined)break}
+    return best}
+  finally{URL.revokeObjectURL(u);w.terminate()}
+}
+/* picks the step total out of everything on the screen */
+function findSteps(words,now){
+  words=words.filter(w=>w.s.trim());const h=w=>w.Y-w.y,low=w=>w.s.toLowerCase().replace(/[^a-z]/g,''),mid=w=>(w.y+w.Y)/2;
+  const right=w=>words.filter(o=>o!==w&&o.x>=w.X-4&&o.x-w.X<h(w)*1.6&&o.Y>w.y&&o.y<w.Y+h(w)*.2).sort((a,b)=>a.x-b.x)[0];
+  const above=w=>words.filter(o=>o.Y<=w.y+h(w)*.3&&w.y-o.Y<h(w)*3&&o.x<w.X+h(w)*2&&o.X>w.x-h(w)*2);
+  const seen=[];
+  for(const w of words){
+    let s=w.s.replace(/^[^\dOo]+|[^\w]+$/g,''),unit='';const m=s.match(/^([\dOo.,]+)(steps?)$/i);if(m){s=m[1];unit='steps'}
+    s=s.replace(/[Oo]/g,'0');if(!/^(\d{1,3}([.,]\d{3})+|\d{1,6})$/.test(s))continue;
+    let last=w,nx=right(w);
+    if(/^\d{1,3}$/.test(s)&&nx&&/^\d{3}$/.test(nx.s)&&nx.x-w.X<h(w)*.5){s+=nx.s;last=nx;nx=right(nx)}
+    if(nx&&!unit)unit=low(nx);
+    if(/^(k?cals?|mi|km|m|ft|min|mins|hrs?|h|bpm|am|pm|floors?|kg|lbs?)$/.test(unit)||/^\s*%/.test(nx?.s||'')||/[%:]/.test(w.s))continue;
+    const n=+s.replace(/[.,]/g,''),up=above(w).map(low);if(n>150000)continue;
+    const avg=up.some(t=>/^(average|avg|daily)$/.test(t)),comma=/[.,]/.test(s)||last!==w;
+    const year=!comma&&n>2000&&n<2100,step=/^steps?$/.test(unit),total=up.includes('total'),head=up.some(t=>/^steps?$/.test(t))||words.some(o=>/^steps?$/.test(low(o))&&Math.abs(mid(o)-mid(w))<h(w)&&o!==w);
+    if(year&&!step)continue;
+    if(!step&&!total&&!head)continue;
+    seen.push({n,avg,score:(step?6:0)+(total?4:0)+(head?2:0)+(comma?1:0)+h(w)/Math.max(...words.map(h))*4-(avg?8:0)});
+  }
+  seen.sort((a,b)=>b.score-a.score);const top=seen[0],out={};
+  if(top&&!top.avg)out.n=top.n;else if(top)out.average=true;
+  /* a date on the screen that isn't today */
+  const text=words.sort((a,b)=>Math.abs(mid(a)-mid(b))<8?a.x-b.x:mid(a)-mid(b)).map(w=>w.s).join(' '),M=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],[,mm,dd]=now.split('-').map(Number);
+  const ds=[...text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b(?![:\d])/gi)].concat([...text.matchAll(/\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/gi)].map(a=>[a[0],a[2],a[1]])).map(a=>[M.indexOf(a[1].toLowerCase())+1,+a[2]]).filter(a=>a[1]>0&&a[1]<32);
+  if(!/\btoday\b/i.test(text)&&!ds.some(a=>a[0]===mm&&a[1]===dd)){if(ds.length)out.shows=fmt(`2024-${pad(ds[0][0])}-${pad(ds[0][1])}`,{month:'short',day:'numeric'});else if(/\byesterday\b/i.test(text))out.shows='yesterday'}
+  return out;
+}
+let turn=0;
+async function readInto(k,file,p){const mine=++turn;reading=k;
+  await change(k,d=>{d.steps=d.unread=true;delete d.n;delete d.edited;delete d.shows},'steps',p);
+  let r={};try{r=await Promise.race([ocr(file),new Promise((_,no)=>setTimeout(no,60000,Error('timed out')))])}catch(e){console.warn('reader',e)}
+  if(mine!==turn)return;reading='';
+  await change(k,d=>{if(!d.steps||!d.unread)return;if(r.n!==undefined){d.n=r.n;delete d.unread}if(r.shows)d.shows=r.shows});
+  if(r.n===undefined&&r.average&&sel===k)$('s-steps').textContent='That shows an average. Open the Day view and take a new screenshot.';
+}
+document.addEventListener('change',async e=>{const i=e.target,t=i.dataset&&i.dataset.up;if(!t||!i.files[0])return;const k=sel;$('s-'+t).textContent='Saving…';
+  try{const p=await shrink(i.files[0]);if(t==='steps'){await readInto(k,i.files[0],p);return}await change(k,d=>{d[t]=true;delete d.rest},t,p)}catch{$('s-'+t).textContent="Couldn't read that picture. Try another one."}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-go]');if(!b)return;const s=b.dataset;
+  if(s.k)go(s.k);
+  else if(s.go)$('t-'+s.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  else if('rest'in s)change(sel,d=>{d.rest?delete d.rest:d.rest=true});
+  else if('num'in s){$('numin').value=get(sel).n??'';$('num').dataset.k=sel;$('num').showModal()}
+  else if(s.del)change(sel,d=>{d.food=d.food.filter(f=>f.id!==s.del)});
+  else if(s.w){const i=+s.w;change(sel,d=>{d.water=d.water===i?i-1:i})}
+  else if(s.m)change(sel,d=>{d.meds={...d.meds};d.meds[s.m]?delete d.meds[s.m]:d.meds[s.m]=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});d.medPlan=due(sel)});
+  else if('meds'in s){$('set').close();draft=structuredClone(meds);drawMeds();$('meddlg').showModal()}
+  else if(s.mdel){readMeds();draft=draft.filter(m=>m.id!==s.mdel);drawMeds()}
+  else if(s.r){range=+s.r;drawProg()}
+  else if(s.view){const id=sel+':'+s.view;$('photo').querySelector('img').src=await url(id);$('photo').dataset.id=id;$('photo').showModal()}
+});
+$('big').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.closest('[data-go]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+$('foodform').addEventListener('submit',e=>{e.preventDefault();const v=$('foodin').value.trim();if(!v)return;$('foodin').value='';tick();
+  change(today,d=>d.food.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),text:v}))});
+$('n-day').onclick=$('back').onclick=()=>{tick();go(today)};
+$('n-prog').onclick=()=>{view='prog';month=today.slice(0,7);draw();scrollTo(0,0)};
+const step=n=>{const d=date(month+'-01');d.setMonth(d.getMonth()+n);month=key(d).slice(0,7);drawProg()};$('mprev').onclick=()=>step(-1);$('mnext').onclick=()=>step(1);
+$('numform').onsubmit=e=>{e.preventDefault();const n=parseInt($('numin').value.replace(/\D/g,''),10);if(!(n>=0&&n<=150000)){$('nummsg').textContent='Enter a number up to 150,000.';return}
+  $('nummsg').textContent='';$('num').close();change($('num').dataset.k,d=>{if(!d.steps||d.n===n)return;d.n=n;d.edited=true;delete d.unread})};$('numx').onclick=()=>$('num').close();
+let draft=[];
+const drawMeds=()=>{$('medrows').innerHTML=draft.map((m,i)=>`<div class="medrow"><input class="field" data-mid="${esc(m.id)}" maxlength="60" value="${esc(m.name)}" aria-label="Medicine ${i+1} name"><button type="button" class="icon" data-mdel="${esc(m.id)}" aria-label="Remove ${esc(m.name)}"><svg class="ln" width="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><select data-mday aria-label="When to take ${esc(m.name)}"><option value="">Every day</option>${[0,1,2,3,4,5,6].map(n=>`<option value="${n}" ${m.day===n?'selected':''}>Only on ${fmt(add('2023-01-01',n),{weekday:'long'})}s</option>`).join('')}</select></div>`).join('');$('medadd').hidden=draft.length>=8};
+const readMeds=()=>{for(const i of $('medrows').querySelectorAll('input')){const m=draft.find(m=>m.id===i.dataset.mid),v=i.parentElement.querySelector('select').value;m.name=i.value;if(v==='')delete m.day;else m.day=+v}};
+$('medadd').onclick=()=>{readMeds();draft.push({id:'m'+Date.now().toString(36),name:`Med ${draft.length+1}`});drawMeds();const i=$('medrows').lastElementChild.querySelector('input');i.focus();i.select()};
+$('medx').onclick=()=>$('meddlg').close();
+$('medform').onsubmit=e=>{e.preventDefault();readMeds();meds=cleanMeds(draft.map((m,i)=>({...m,name:m.name.trim()||`Med ${i+1}`})));saveMeds();$('meddlg').close();
+  if(days.has(today))change(today,d=>{d.medPlan=due(today);for(const id in d.meds)if(!d.medPlan.some(m=>m.id===id))delete d.meds[id]});else draw()};
+$('pclose').onclick=()=>$('photo').close();
+$('pdel').onclick=async()=>{const [k,t]=$('photo').dataset.id.split(':');$('photo').close();await change(k,d=>{delete d[t];if(t==='steps')for(const x of['n','edited','unread','shows'])delete d[x]},t,null)};
+$('gear').onclick=()=>{$('foodon').checked=foodOn;$('set').showModal()};$('sclose').onclick=()=>$('set').close();
+$('foodon').onchange=e=>{foodOn=e.target.checked;try{localStorage.petalFood=foodOn?'on':'off'}catch{}draw()};
+/* recap: one picture made on the phone, then the iPhone share menu. Never includes food notes or medicine names; medicine is off unless switched on. */
+let recap=null,made=0;
+const css=v=>({gym:'#ff6b5e',steps:'#ffbe1a',food:'#4cc285',water:'#4ea3ff',meds:'#b795ff'})[v];
+async function makeRecap(){
+  const mine=++made;recap=null;$('recgo').disabled=true;
+  const k=$('recap').dataset.k,d=get(k),T=tasks(d).filter(t=>t!=='meds'||$('recmeds').checked),W=1080,pics=[];
+  for(const t of['gym','steps'])if(d[t]&&$('rec'+t).checked){const im=new Image();im.src=await url(k+':'+t);try{await im.decode();pics.push([t,im])}catch{}}
+  if(mine!==made)return;
+  const lines=[['gym',d.gym?'Gym done':d.rest?'Rest day':'Gym not yet'],['steps',d.n!==undefined?`${num(d.n)} steps${d.edited?' (edited)':''}${d.shows?`, screenshot shows ${d.shows}`:''}`:d.steps?'Steps photo added':'Steps not yet'],['water',`${d.water} of ${BOTTLES} bottles`]];
+  if(T.includes('meds'))lines.push(['meds',`Medicine: ${took(d)} of ${plan(d).length}`]);
+  const ph=pics.length?760:0,c=document.createElement('canvas');c.width=W;c.height=400+(ph?ph+40:0)+lines.length*84+50;const x=c.getContext('2d'),font=(w,s)=>x.font=`${w} ${s}px ui-rounded,"SF Pro Rounded",system-ui,sans-serif`;
+  x.fillStyle='#ffcfdd';x.fillRect(0,0,W,c.height);x.fillStyle='#3a0d28';font(800,84);x.fillText(fmt(k,{weekday:'long'}),60,170);font(600,44);x.fillText(fmt(k,{month:'long',day:'numeric'}),60,234);font(700,44);x.fillText(`${count(d,T)} of ${T.length} done`,60,310);
+  const n=T.length,P=new Path2D(PETAL);T.forEach((t,i)=>{x.save();x.translate(860,205);x.scale(3.1,3.1);x.rotate((i*360/n-(n===4?45:0))*Math.PI/180);x.fillStyle='#fff';x.scale(slim(n),1);x.fill(P);const v=amount(d,t);if(v){const s=.45+.55*v;x.scale(s,s);x.fillStyle=css(t);x.fill(P)}x.restore()});
+  x.fillStyle=count(d,T)===n?'#ffbe1a':'#ffcfdd';x.beginPath();x.arc(860,205,22,0,7);x.fill();
+  const w=(W-120-(pics.length-1)*30)/(pics.length||1);
+  pics.forEach(([t,im],i)=>{const X=60+i*(w+30),Y=390,fit=t==='gym'?Math.max:Math.min,s=fit(w/im.naturalWidth,ph/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;x.save();x.beginPath();x.roundRect(X,Y,w,ph,40);x.clip();x.fillStyle='#fff';x.fillRect(X,Y,w,ph);x.drawImage(im,X+(w-iw)/2,Y+(ph-ih)/2,iw,ih);x.restore()});
+  lines.forEach(([t,s],i)=>{const y=390+(ph?ph+40:0)+i*84+30;x.fillStyle=css(t);x.beginPath();x.arc(84,y,22,0,7);x.fill();x.fillStyle='#3a0d28';let z=44;do font(650,z);while(x.measureText(s).width>W-200&&--z>24);x.fillText(s,130,y+15)});
+  const b=new Blob([jpeg(c,.88)],{type:'image/jpeg'});
+  recap=new File([b],`my-day-${k}.jpg`,{type:'image/jpeg'});URL.revokeObjectURL($('recimg').src);$('recimg').src=URL.createObjectURL(b);$('recgo').disabled=false;
+}
+$('share').onclick=()=>{const d=get(today);$('recap').dataset.k=today;for(const t of['gym','steps']){$('rec'+t).checked=!!d[t];$('rec'+t).closest('label').hidden=!d[t]}$('recmeds').checked=false;$('rm').hidden=!tasks(d).includes('meds');$('recmsg').textContent='Food notes are never included.';$('recap').showModal();makeRecap()};
+$('recmeds').onchange=$('recgym').onchange=$('recsteps').onchange=makeRecap;$('recx').onclick=()=>$('recap').close();
+$('recgo').onclick=async()=>{if(!recap)return;if(PREVIEW){$('recmsg').textContent='In the installed app, this opens the iPhone share menu.';return}
+  try{if(navigator.canShare?.({files:[recap]})){await navigator.share({files:[recap]});$('recap').close()}else{const a=document.createElement('a');a.href=URL.createObjectURL(recap);a.download=recap.name;a.click();$('recmsg').textContent='Picture downloaded.'}}
+  catch(e){if(e.name!=='AbortError')$('recmsg').textContent="The share menu didn't open. Try again."}};
+
+/* backup: one JSON record per line, read back as a stream so big files are fine */
+const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};
+let ready=null;
+$('save').onclick=async()=>{const say=m=>$('bkmsg').textContent=m;
+  try{if(!ready){say('Getting it ready…');const parts=['{"petal":1}\n',JSON.stringify({meds})+'\n'];for(const[k,d]of days){parts.push(new Blob([JSON.stringify({k,d})+'\n']));for(const t of['gym','steps'])if(d[t]){const p=await loadPhoto(k+':'+t);if(p)parts.push(new Blob([JSON.stringify({p:k+':'+t,type:p.type,b:b64(p.buf)})+'\n']))}}
+      ready=new File(parts,`petal-backup-${today}.txt`,{type:'text/plain'});if(navigator.canShare?.({files:[ready]})){$('save').textContent='Choose where to save';say('Ready.');return}}
+    if(navigator.canShare?.({files:[ready]}))await navigator.share({files:[ready]});else{const a=document.createElement('a');a.href=URL.createObjectURL(ready);a.download=ready.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+    say('Backup created.')}catch(e){say(e.name==='AbortError'?'Backup not saved.':"The backup couldn't be made. Try again.")}
+  ready=null;$('save').textContent='Save a backup'};
+$('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;const say=m=>$('bkmsg').textContent=m;say('Restoring…');let n=0,okFile=false;const pend=new Map();
+  const line=async s=>{if(!s.trim())return;const o=JSON.parse(s);if(o.petal){okFile=true;return}if(!okFile)throw 0;if(o.meds){meds=cleanMeds(o.meds);saveMeds();return}
+    if(o.k&&/^\d{4}-\d\d-\d\d$/.test(o.k)){const d={water:Math.max(0,Math.min(BOTTLES,o.d.water|0)),food:(Array.isArray(o.d.food)?o.d.food:[]).map(f=>({id:String(f.id),t:String(f.t),text:String(f.text)}))};if(o.d.rest)d.rest=true;if(Number.isInteger(o.d.n)&&o.d.n>=0&&o.d.n<=150000)d.n=o.d.n;for(const x of['edited','unread'])if(o.d[x])d[x]=true;if(o.d.medPlan){d.medPlan=cleanMeds(o.d.medPlan);d.meds={};for(const m of d.medPlan)if(o.d.meds?.[m.id])d.meds[m.id]=String(o.d.meds[m.id]).slice(0,20)}if(o.d.shows)d.shows=String(o.d.shows).slice(0,20);await put(o.k,d);n++}
+    else if(/^\d{4}-\d\d-\d\d:(gym|steps)$/.test(o.p)){const[k,t]=o.p.split(':'),d=structuredClone(get(k));d[t]=true;await put(k,d,t,{type:'image/jpeg',buf:Uint8Array.from(atob(o.b),c=>c.charCodeAt(0)).buffer});forget(o.p)}};
+  try{const r=f.stream().getReader(),dec=new TextDecoder();let buf='';for(;;){const{done,value}=await r.read();buf+=done?dec.decode():dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const s=buf.slice(0,i);buf=buf.slice(i+1);await line(s)}if(done)break}await line(buf);say(`Restored ${n} ${n===1?'day':'days'}.`)}
+  catch{say(n?`Stopped partway. ${n} days were restored.`:"That isn't a backup from this app.")}e.target.value='';shown='';draw()};
+
+function sample(){ /* made-up days, preview page only */
+  const pic=(a,b,txt)=>{const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle=a;x.fillRect(0,0,800,600);x.fillStyle=b;for(const[X,Y,W,H]of[[130,190,60,220],[210,140,70,320],[280,275,240,50],[520,140,70,320],[610,190,60,220]])x.fillRect(X,Y,W,H);x.fillStyle='#3a0d28';x.font='700 38px system-ui';x.textAlign='center';x.fillText(txt,400,555);return new Promise(r=>c.toBlob(async v=>r({type:'image/jpeg',buf:await v.arrayBuffer()}),'image/jpeg',.8))};
+  return Promise.all([pic('#ff9c92','#3a0d28','Sample gym photo'),pic('#ffd766','#fff1c4','Sample step screenshot')]).then(([g,s])=>{
+    for(let i=1;i<75;i++){const k=add(today,-i),r=(i*7919+i*i*31)%100,d=blank();if(r<8){continue}if(r%7===0)d.rest=true;else if(r<74){d.gym=true;mem.set(k+':gym',g)}if((r*3)%100<78){d.steps=true;d.n=4200+(i*2711)%7300;mem.set(k+':steps',s)}d.water=r%5===0?2:r%11===0?1:3;d.medPlan=due(k);d.meds=r%9===0?{m1:'8:05 AM'}:{m1:'8:05 AM',m2:'9:30 PM'};if(r%6)d.food=[{id:'a',t:'8:40 AM',text:'Oats with banana'},{id:'b',t:'1:10 PM',text:'Rice, dal and salad'},{id:'c',t:'7:45 PM',text:'Pasta with friends'}];days.set(k,d)}
+    days.set(today,{gym:true,steps:true,n:8412,water:2,medPlan:structuredClone(meds),meds:{m1:'8:10 AM'},food:[{id:'x',t:'8:30 AM',text:'Eggs and toast'},{id:'y',t:'12:50 PM',text:'Burrito bowl'}]});mem.set(today+':gym',g);mem.set(today+':steps',s)})}
+
+for(const c of document.querySelectorAll('.chip[data-i]')){c.style.background=`var(--${c.dataset.i})`;c.innerHTML=`<svg class="ln" viewBox="0 0 24 24">${ICON[c.dataset.i]}</svg>`}
+const fullDay={gym:true,steps:true,water:3,food:[1],medPlan:[{id:'a'}],meds:{a:1}};$('navf').innerHTML=[45,135,225,315].map(a=>`<path d="${PETAL}" transform="rotate(${a})" fill="currentColor"/>`).join('');$('insf').innerHTML=flower(fullDay);
+(async()=>{
+  if(PREVIEW){$('bk').hidden=true;await sample();const p=document.createElement('p');p.className='soft';p.style.cssText='text-align:center;padding:10px 16px 0;';p.textContent='Preview with sample days. Changes here are not kept.';document.querySelector('.app').prepend(p)}
+  else{
+    try{idb=await open();const[ks,vs]=await Promise.all(['getAllKeys','getAll'].map(f=>tx(['days'],'readonly',t=>t.objectStore('days')[f]())));ks.forEach((k,i)=>days.set(k,vs[i]))}
+    catch{const p=document.createElement('p');p.style.cssText='padding:12px 20px;font-weight:700';p.textContent="Storage is off in this browser, so nothing will be saved. Turn off Private Browsing and reopen.";document.querySelector('.app').prepend(p)}
+    navigator.storage?.persist?.().catch(()=>{});
+    if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+    if(ios&&!app)$('install').hidden=false;$('skip').onclick=()=>$('install').hidden=true;
+  }
+  draw();
+})();
+}
+</script>
+</body>
+</html>
